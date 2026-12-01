@@ -1,5 +1,5 @@
 import React from "react";
-import { Avatar, fmt } from "../../../data/compData";
+import { Avatar, fmt } from "../../../data/compDataLight";
 
 export default function CutoffAdjustmentSummary({
   employees,
@@ -24,15 +24,15 @@ export default function CutoffAdjustmentSummary({
   return (
     <div
       className="mt-5 rounded-lg p-5"
-      style={{ backgroundColor: "#0a1a0a", border: "1px solid #1e3a1e" }}
+      style={{ backgroundColor: "#eaf4ee", border: "1px solid #cfe6d8" }}
     >
       <div className="flex items-center justify-between mb-4">
         <div>
-          <h3 className="text-sm font-normal text-white">
+          <h3 className="text-sm font-normal text-[#1c1b18]">
             Pending Cutoff Adjustments
           </h3>
           <p
-            className="text-xs text-gray-600 mt-0.5"
+            className="text-xs text-[#77736a] mt-0.5"
             style={{ fontFamily: "system-ui,sans-serif" }}
           >
             These one-time items will be included in the next payroll run.
@@ -43,8 +43,8 @@ export default function CutoffAdjustmentSummary({
           className="text-xs px-2 py-0.5 rounded-full"
           style={{
             fontFamily: "monospace",
-            backgroundColor: "#0f2a0f",
-            color: "#5af07a",
+            backgroundColor: "#eaf4ee",
+            color: "#2f7d57",
           }}
         >
           {adjustedEmployees.length} employee
@@ -77,22 +77,22 @@ export default function CutoffAdjustmentSummary({
               key={emp.id}
               className="flex items-center justify-between px-4 py-3 rounded"
               style={{
-                backgroundColor: "#111",
-                border: "1px solid #1e3a1e",
+                backgroundColor: "#ffffff",
+                border: "1px solid #cfe6d8",
               }}
             >
               <div className="flex items-center gap-3">
                 <Avatar emp={emp} size={28} />
                 <div>
                   <p
-                    className="text-sm text-gray-200"
+                    className="text-sm text-[#3d3b35]"
                     style={{ fontFamily: "system-ui,sans-serif" }}
                   >
                     {emp.name}
                   </p>
 
                   <p
-                    className="text-xs text-gray-600"
+                    className="text-xs text-[#77736a]"
                     style={{ fontFamily: "system-ui,sans-serif" }}
                   >
                     {ca.proratedSalary != null ? "Prorated · " : ""}
@@ -111,7 +111,7 @@ export default function CutoffAdjustmentSummary({
                 {totalBonus > 0 && (
                   <span
                     className="text-xs"
-                    style={{ fontFamily: "monospace", color: "#5af07a" }}
+                    style={{ fontFamily: "monospace", color: "#2f7d57" }}
                   >
                     +{fmt(totalBonus)}
                   </span>
@@ -120,7 +120,7 @@ export default function CutoffAdjustmentSummary({
                 {totalDeduct > 0 && (
                   <span
                     className="text-xs"
-                    style={{ fontFamily: "monospace", color: "#f05a5a" }}
+                    style={{ fontFamily: "monospace", color: "#c0453a" }}
                   >
                     -{fmt(totalDeduct)}
                   </span>
@@ -132,8 +132,8 @@ export default function CutoffAdjustmentSummary({
                   style={{
                     fontFamily: "system-ui,sans-serif",
                     backgroundColor: "#1a3a1a",
-                    color: "#5af07a",
-                    border: "1px solid #2a4a2a",
+                    color: "#2f7d57",
+                    border: "1px solid #cfe6d8",
                   }}
                 >
                   Edit
@@ -141,11 +141,11 @@ export default function CutoffAdjustmentSummary({
 
                 <button
                   onClick={() => onClear(emp)}
-                  className="text-xs px-2 py-1 rounded hover:opacity-80 text-gray-600 hover:text-red-400"
+                  className="text-xs px-2 py-1 rounded hover:opacity-80 text-[#77736a] hover:text-red-400"
                   style={{
                     fontFamily: "system-ui,sans-serif",
-                    backgroundColor: "#1a1a1a",
-                    border: "1px solid #2a2a2a",
+                    backgroundColor: "#f1efe9",
+                    border: "1px solid #dcd8cd",
                   }}
                 >
                   Clear

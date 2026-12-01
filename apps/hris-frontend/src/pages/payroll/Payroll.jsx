@@ -15,7 +15,7 @@ import {
   fmt,
   periodsPerYear,
   PAYROLL_RUNS,
-} from "../../data/compData";
+} from "../../data/compDataLight";
 
 // ── SHARED DATA ───────────────────────────────────────────────────────────────
 // empType: "Regular" | "Contractual" | "Part-time" | "Custom"
@@ -59,8 +59,8 @@ export default function Payroll() {
 
   return (
     <div
-      className="min-h-screen text-white flex flex-col"
-      style={{ fontFamily: "'Georgia',serif", backgroundColor: "#000" }}
+      className="min-h-screen text-[#1c1b18] flex flex-col"
+      style={{ fontFamily: "'Georgia',serif", backgroundColor: "#f8f7f3" }}
     >
       {/* <TopNav active={activeNav} setActive={setActiveNav}/> */}
 
@@ -70,7 +70,7 @@ export default function Payroll() {
           <div className="flex items-end justify-between mb-6">
             <div>
               <p
-                className="text-gray-600 text-xs uppercase tracking-widest mb-1"
+                className="text-[#77736a] text-xs uppercase tracking-widest mb-1"
                 style={{ fontFamily: "system-ui,sans-serif" }}
               >
                 Payroll
@@ -86,14 +86,14 @@ export default function Payroll() {
               <button
                 onClick={() => setShowSettings(true)}
                 className="w-10 h-10 rounded flex items-center justify-center hover:opacity-80 transition-opacity"
-                style={{ backgroundColor: "#111", border: "1px solid #2a2a2a" }}
+                style={{ backgroundColor: "#ffffff", border: "1px solid #dcd8cd" }}
                 title="Payroll Settings"
               >
                 ⚙️
               </button>
               <button
                 onClick={() => setShowRunModal(true)}
-                className="px-5 py-2.5 rounded text-sm font-medium bg-white text-black hover:opacity-80 flex items-center gap-2"
+                className="px-5 py-2.5 rounded text-sm font-medium bg-[#1c1b18] text-white hover:opacity-80 flex items-center gap-2"
                 style={{ fontFamily: "system-ui,sans-serif" }}
               >
                 ▶ Run Payroll
@@ -108,37 +108,37 @@ export default function Payroll() {
                 label: "Total Annual Payroll",
                 value: fmt(totalPayroll),
                 sub: "All active employees",
-                color: "#fff",
+                color: "#1c1b18",
               },
               {
                 label: "Avg. Salary",
                 value: fmt(avgSalary),
                 sub: "Across all departments",
-                color: "#fff",
+                color: "#1c1b18",
               },
               {
                 label: "Next Pay Date",
                 value: nextRun?.payDate || "—",
                 sub: nextRun?.period || "",
-                color: "#5a9af0",
+                color: "#3b6ea8",
               },
               {
                 label: "Last Run",
                 value: fmt(lastRun?.total || 0),
                 sub: lastRun?.period || "",
-                color: "#5af07a",
+                color: "#2f7d57",
               },
             ].map(({ label, value, sub, color }) => (
               <div
                 key={label}
                 className="rounded-lg p-5"
                 style={{
-                  backgroundColor: "#0d0d0d",
-                  border: "1px solid #1e1e1e",
+                  backgroundColor: "#ffffff",
+                  border: "1px solid #e7e4dc",
                 }}
               >
                 <p
-                  className="text-xs uppercase tracking-widest text-gray-600 mb-2"
+                  className="text-xs uppercase tracking-widest text-[#77736a] mb-2"
                   style={{ fontFamily: "system-ui,sans-serif" }}
                 >
                   {label}
@@ -150,7 +150,7 @@ export default function Payroll() {
                   {value}
                 </p>
                 <p
-                  className="text-xs text-gray-600"
+                  className="text-xs text-[#77736a]"
                   style={{ fontFamily: "system-ui,sans-serif" }}
                 >
                   {sub}
@@ -168,7 +168,7 @@ export default function Payroll() {
                 className="px-4 py-2 text-sm transition-all"
                 style={{
                   fontFamily: "system-ui,sans-serif",
-                  color: activeTab === t.key ? "#fff" : "#555",
+                  color: activeTab === t.key ? "#1c1b18" : "#77736a",
                   borderBottom:
                     activeTab === t.key
                       ? "2px solid #fff"

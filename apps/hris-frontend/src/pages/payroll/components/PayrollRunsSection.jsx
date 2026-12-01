@@ -3,34 +3,34 @@ import React from "react";
 import { fmt } from '../../../data/compData';
 
 const BADGE = {
-  Processed: {bg:"#0f1f0f",color:"#5af07a"},
-  Scheduled: {bg:"#0a1a2a",color:"#5a9af0"},
-  Draft:     {bg:"#1a1a0a",color:"#f0c85a"},
-  On_Hold:   {bg:"#1f0f0f",color:"#f05a5a"},
+  Processed: {bg:"#eaf4ee",color:"#2f7d57"},
+  Scheduled: {bg:"#e8f0f8",color:"#3b6ea8"},
+  Draft:     {bg:"#fbf3e3",color:"#b7791f"},
+  On_Hold:   {bg:"#fbecea",color:"#c0453a"},
 };
 
 export default function PayrollRunsSection({ runs, onNewRun }) {
   return (
     <div className="space-y-5">
       <div className="flex items-center justify-between">
-        <h3 className="text-sm font-normal text-white">All Payroll Runs</h3>
+        <h3 className="text-sm font-normal text-[#1c1b18]">All Payroll Runs</h3>
         <button
           onClick={onNewRun}
-          className="px-3 py-1.5 rounded text-xs bg-white text-black hover:opacity-80"
+          className="px-3 py-1.5 rounded text-xs bg-[#1c1b18] text-white hover:opacity-80"
           style={{ fontFamily: "system-ui,sans-serif" }}
         >
           ▶ New Run
         </button>
       </div>
 
-      <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #1e1e1e" }}>
+      <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #e7e4dc" }}>
         <table className="w-full text-sm">
           <thead>
-            <tr style={{ backgroundColor: "#0a0a0a", borderBottom: "1px solid #1e1e1e" }}>
+            <tr style={{ backgroundColor: "#f6f4ee", borderBottom: "1px solid #e7e4dc" }}>
               {["Run ID","Period","Pay Date","Type","Headcount","Total Payout","Status",""].map(h => (
                 <th
                   key={h}
-                  className="px-4 py-3 text-left font-normal text-gray-600"
+                  className="px-4 py-3 text-left font-normal text-[#77736a]"
                   style={{ fontFamily: "system-ui,sans-serif", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.07em" }}
                 >
                   {h}
@@ -44,16 +44,16 @@ export default function PayrollRunsSection({ runs, onNewRun }) {
               <tr
                 key={r.id}
                 className="group transition-colors"
-                style={{ borderBottom: "1px solid #141414", backgroundColor: "#0d0d0d" }}
-                onMouseEnter={e => e.currentTarget.style.backgroundColor = "#111"}
-                onMouseLeave={e => e.currentTarget.style.backgroundColor = "#0d0d0d"}
+                style={{ borderBottom: "1px solid #ffffff", backgroundColor: "#ffffff" }}
+                onMouseEnter={e => e.currentTarget.style.backgroundColor = "#ffffff"}
+                onMouseLeave={e => e.currentTarget.style.backgroundColor = "#ffffff"}
               >
-                <td className="px-4 py-3 text-gray-400 text-xs" style={{ fontFamily: "monospace" }}>{r.id}</td>
-                <td className="px-4 py-3 text-gray-200 text-sm" style={{ fontFamily: "system-ui,sans-serif" }}>{r.period}</td>
-                <td className="px-4 py-3 text-gray-400 text-xs" style={{ fontFamily: "monospace" }}>{r.payDate}</td>
-                <td className="px-4 py-3 text-gray-500 text-xs" style={{ fontFamily: "system-ui,sans-serif" }}>{r.type}</td>
-                <td className="px-4 py-3 text-gray-400 text-xs" style={{ fontFamily: "monospace" }}>{r.headcount}</td>
-                <td className="px-4 py-3 text-gray-200 text-sm" style={{ fontFamily: "monospace" }}>{fmt(r.total)}</td>
+                <td className="px-4 py-3 text-[#5f5b52] text-xs" style={{ fontFamily: "monospace" }}>{r.id}</td>
+                <td className="px-4 py-3 text-[#3d3b35] text-sm" style={{ fontFamily: "system-ui,sans-serif" }}>{r.period}</td>
+                <td className="px-4 py-3 text-[#5f5b52] text-xs" style={{ fontFamily: "monospace" }}>{r.payDate}</td>
+                <td className="px-4 py-3 text-[#77736a] text-xs" style={{ fontFamily: "system-ui,sans-serif" }}>{r.type}</td>
+                <td className="px-4 py-3 text-[#5f5b52] text-xs" style={{ fontFamily: "monospace" }}>{r.headcount}</td>
+                <td className="px-4 py-3 text-[#3d3b35] text-sm" style={{ fontFamily: "monospace" }}>{fmt(r.total)}</td>
                 <td className="px-4 py-3">
                   <span
                     className="text-xs px-2 py-0.5 rounded-full"
@@ -64,8 +64,8 @@ export default function PayrollRunsSection({ runs, onNewRun }) {
                 </td>
                 <td className="px-4 py-3">
                   <div className="flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <button className="text-xs px-2 py-1 rounded hover:opacity-80" style={{ backgroundColor: "#111", color: "#aaa", border: "1px solid #2a2a2a", fontFamily:"system-ui,sans-serif" }}>View</button>
-                    <button className="text-xs px-2 py-1 rounded hover:opacity-80" style={{ backgroundColor: "#111", color: "#aaa", border: "1px solid #2a2a2a", fontFamily:"system-ui,sans-serif" }}>↓</button>
+                    <button className="text-xs px-2 py-1 rounded hover:opacity-80" style={{ backgroundColor: "#ffffff", color: "#5f5b52", border: "1px solid #dcd8cd", fontFamily:"system-ui,sans-serif" }}>View</button>
+                    <button className="text-xs px-2 py-1 rounded hover:opacity-80" style={{ backgroundColor: "#ffffff", color: "#5f5b52", border: "1px solid #dcd8cd", fontFamily:"system-ui,sans-serif" }}>↓</button>
                   </div>
                 </td>
               </tr>

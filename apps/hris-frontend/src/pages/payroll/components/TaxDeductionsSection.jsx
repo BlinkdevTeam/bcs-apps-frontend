@@ -1,5 +1,5 @@
 import React from "react";
-import { gross, fmt, Avatar } from "../../../data/compData";
+import { gross, fmt, Avatar } from "../../../data/compDataLight";
 
 export default function TaxDeductionsSection({ employees }) {
 
@@ -46,22 +46,22 @@ export default function TaxDeductionsSection({ employees }) {
       <div className="col-span-2 space-y-5">
         <div
           className="rounded-lg p-5"
-          style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e" }}
+          style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}
         >
-          <h3 className="text-sm font-normal text-white mb-5">
+          <h3 className="text-sm font-normal text-[#1c1b18] mb-5">
             Tax & Deductions by Employee
           </h3>
 
           <div
             className="rounded-lg overflow-hidden"
-            style={{ border: "1px solid #1e1e1e" }}
+            style={{ border: "1px solid #e7e4dc" }}
           >
             <table className="w-full text-sm">
               <thead>
                 <tr
                   style={{
-                    backgroundColor: "#0a0a0a",
-                    borderBottom: "1px solid #1e1e1e",
+                    backgroundColor: "#f6f4ee",
+                    borderBottom: "1px solid #e7e4dc",
                   }}
                 >
                   {[
@@ -75,7 +75,7 @@ export default function TaxDeductionsSection({ employees }) {
                   ].map((h) => (
                     <th
                       key={h}
-                      className="px-4 py-2.5 text-left font-normal text-gray-600"
+                      className="px-4 py-2.5 text-left font-normal text-[#77736a]"
                       style={{
                         fontFamily: "system-ui,sans-serif",
                         fontSize: 10,
@@ -99,16 +99,16 @@ export default function TaxDeductionsSection({ employees }) {
                       style={{
                         borderBottom:
                           i < employees.length - 1
-                            ? "1px solid #141414"
+                            ? "1px solid #ffffff"
                             : "none",
-                        backgroundColor: "#0d0d0d",
+                        backgroundColor: "#ffffff",
                       }}
                     >
                       <td className="px-4 py-2.5">
                         <div className="flex items-center gap-2">
                           <Avatar emp={emp} size={24} />
                           <span
-                            className="text-gray-200 text-xs"
+                            className="text-[#3d3b35] text-xs"
                             style={{ fontFamily: "system-ui,sans-serif" }}
                           >
                             {emp.name}
@@ -117,7 +117,7 @@ export default function TaxDeductionsSection({ employees }) {
                       </td>
 
                       <td
-                        className="px-4 py-2.5 text-gray-300 text-xs"
+                        className="px-4 py-2.5 text-[#3d3b35] text-xs"
                         style={{ fontFamily: "monospace" }}
                       >
                         {fmt(g)}
@@ -125,35 +125,35 @@ export default function TaxDeductionsSection({ employees }) {
 
                       <td
                         className="px-4 py-2.5 text-xs"
-                        style={{ fontFamily: "monospace", color: "#f0c85a" }}
+                        style={{ fontFamily: "monospace", color: "#b7791f" }}
                       >
                         {fmt(fed)}
                       </td>
 
                       <td
                         className="px-4 py-2.5 text-xs"
-                        style={{ fontFamily: "monospace", color: "#f0c85a" }}
+                        style={{ fontFamily: "monospace", color: "#b7791f" }}
                       >
                         {fmt(ss)}
                       </td>
 
                       <td
                         className="px-4 py-2.5 text-xs"
-                        style={{ fontFamily: "monospace", color: "#f0c85a" }}
+                        style={{ fontFamily: "monospace", color: "#b7791f" }}
                       >
                         {fmt(med)}
                       </td>
 
                       <td
                         className="px-4 py-2.5 text-xs"
-                        style={{ fontFamily: "monospace", color: "#888" }}
+                        style={{ fontFamily: "monospace", color: "#77736a" }}
                       >
                         {fmt(ben)}
                       </td>
 
                       <td
                         className="px-4 py-2.5 text-xs font-medium"
-                        style={{ fontFamily: "monospace", color: "#5af07a" }}
+                        style={{ fontFamily: "monospace", color: "#2f7d57" }}
                       >
                         {fmt(net)}
                       </td>
@@ -170,27 +170,27 @@ export default function TaxDeductionsSection({ employees }) {
       <div className="space-y-5">
         <div
           className="rounded-lg p-5"
-          style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e" }}
+          style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}
         >
-          <h3 className="text-sm font-normal text-white mb-4">
+          <h3 className="text-sm font-normal text-[#1c1b18] mb-4">
             Company Tax Summary · Per Period
           </h3>
 
           {[
-            { label: "Total Gross", value: fmt(totals.gross), color: "#fff" },
-            { label: "Federal Tax", value: fmt(totals.fed), color: "#f0c85a" },
-            { label: "Social Security", value: fmt(totals.ss), color: "#f0c85a" },
-            { label: "Medicare", value: fmt(totals.med), color: "#f0c85a" },
-            { label: "Benefits", value: fmt(totals.ben), color: "#888" },
-            { label: "Total Net", value: fmt(totals.net), color: "#5af07a" },
+            { label: "Total Gross", value: fmt(totals.gross), color: "#1c1b18" },
+            { label: "Federal Tax", value: fmt(totals.fed), color: "#b7791f" },
+            { label: "Social Security", value: fmt(totals.ss), color: "#b7791f" },
+            { label: "Medicare", value: fmt(totals.med), color: "#b7791f" },
+            { label: "Benefits", value: fmt(totals.ben), color: "#77736a" },
+            { label: "Total Net", value: fmt(totals.net), color: "#2f7d57" },
           ].map(({ label, value, color }) => (
             <div
               key={label}
               className="flex justify-between py-2.5"
-              style={{ borderBottom: "1px solid #1a1a1a" }}
+              style={{ borderBottom: "1px solid #f1efe9" }}
             >
               <span
-                className="text-gray-500 text-sm"
+                className="text-[#77736a] text-sm"
                 style={{ fontFamily: "system-ui,sans-serif" }}
               >
                 {label}
@@ -207,10 +207,10 @@ export default function TaxDeductionsSection({ employees }) {
 
         <div
           className="rounded-lg p-4"
-          style={{ backgroundColor: "#0a0a0a", border: "1px solid #1e1e1e" }}
+          style={{ backgroundColor: "#f6f4ee", border: "1px solid #e7e4dc" }}
         >
           <p
-            className="text-xs text-gray-600"
+            className="text-xs text-[#77736a]"
             style={{ fontFamily: "system-ui,sans-serif" }}
           >
             📋 Tax rates are estimates based on employee-set withholding.

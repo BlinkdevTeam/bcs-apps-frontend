@@ -11,36 +11,36 @@ const msg = (e, what) => e.response?.status === 403 ? `You do not have permissio
 
 function Card({ label, value, sub, color, onClick }) {
   return (
-    <div onClick={onClick} className="rounded-xl px-4 py-3" style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e", cursor: onClick ? "pointer" : "default" }}>
-      <p className="text-gray-600 text-xs mb-1" style={FONT}>{label}</p>
-      <p className="text-2xl" style={{ ...MONO, color: color || "#fff" }}>{value}</p>
-      {sub && <p className="text-gray-600 text-xs mt-1" style={FONT}>{sub}</p>}
+    <div onClick={onClick} className="rounded-xl px-4 py-3" style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc", cursor: onClick ? "pointer" : "default" }}>
+      <p className="text-[#77736a] text-xs mb-1" style={FONT}>{label}</p>
+      <p className="text-2xl" style={{ ...MONO, color: color || "#1c1b18" }}>{value}</p>
+      {sub && <p className="text-[#77736a] text-xs mt-1" style={FONT}>{sub}</p>}
     </div>
   );
 }
 
 function Panel({ title, action, onAction, error, children }) {
   return (
-    <div className="rounded-xl" style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e" }}>
-      <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: "1px solid #1a1a1a" }}>
-        <span className="text-sm text-white" style={FONT}>{title}</span>
-        {action && <button onClick={onAction} className="text-xs text-gray-500 hover:text-white" style={FONT}>{action} →</button>}
+    <div className="rounded-xl" style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}>
+      <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: "1px solid #f1efe9" }}>
+        <span className="text-sm text-[#1c1b18]" style={FONT}>{title}</span>
+        {action && <button onClick={onAction} className="text-xs text-[#77736a] hover:text-[#1c1b18]" style={FONT}>{action} →</button>}
       </div>
       <div className="px-4 py-2">
-        {error ? <p className="text-xs py-3" style={{ ...FONT, color: "#f05a5a" }}>{error}</p> : children}
+        {error ? <p className="text-xs py-3" style={{ ...FONT, color: "#c0453a" }}>{error}</p> : children}
       </div>
     </div>
   );
 }
 
-const Empty = ({ children }) => <p className="text-xs text-gray-600 py-4" style={FONT}>{children}</p>;
+const Empty = ({ children }) => <p className="text-xs text-[#77736a] py-4" style={FONT}>{children}</p>;
 const Row = ({ left, sub, right }) => (
-  <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderTop: "1px solid #151515" }}>
+  <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderTop: "1px solid #ffffff" }}>
     <div className="min-w-0">
-      <div className="text-sm text-white truncate" style={FONT}>{left}</div>
-      {sub && <div className="text-xs text-gray-600 truncate" style={FONT}>{sub}</div>}
+      <div className="text-sm text-[#1c1b18] truncate" style={FONT}>{left}</div>
+      {sub && <div className="text-xs text-[#77736a] truncate" style={FONT}>{sub}</div>}
     </div>
-    <div className="text-xs text-gray-400 whitespace-nowrap" style={FONT}>{right}</div>
+    <div className="text-xs text-[#5f5b52] whitespace-nowrap" style={FONT}>{right}</div>
   </div>
 );
 
@@ -80,16 +80,16 @@ export default function OverviewTab({ onNavigate }) {
   return (
     <div>
       <div className="grid grid-cols-4 gap-3 mb-5">
-        <Card label="Leave awaiting approval" value={leave.error ? "—" : d.pendingLeave.length} color={d.pendingLeave.length ? "#f0c85a" : "#fff"} onClick={go("leave")} />
+        <Card label="Leave awaiting approval" value={leave.error ? "—" : d.pendingLeave.length} color={d.pendingLeave.length ? "#b7791f" : "#1c1b18"} onClick={go("leave")} />
         <Card label="OT / UT awaiting approval" value={ot.error ? "—" : d.pendingOt.length}
           sub={d.mismatched.length ? `${d.mismatched.length} don't match time-in/out` : undefined}
-          color={d.pendingOt.length ? "#f0c85a" : "#fff"} onClick={go("otut")} />
+          color={d.pendingOt.length ? "#b7791f" : "#1c1b18"} onClick={go("otut")} />
         <Card label="On leave today" value={leave.error ? "—" : d.offLeaveToday.length} sub={headcount ? `of ${headcount} active employees` : undefined} onClick={go("leave")} />
         <Card label="Timed in today" value={att.error ? "—" : d.timedIn}
           sub={d.noTimeOut.length ? `${d.noTimeOut.length} still without time-out` : headcount ? `of ${headcount} active employees` : undefined} onClick={go("attendance")} />
       </div>
 
-      {loading && <p className="text-xs text-gray-600 mb-3" style={FONT}>Loading…</p>}
+      {loading && <p className="text-xs text-[#77736a] mb-3" style={FONT}>Loading…</p>}
 
       <div className="grid grid-cols-2 gap-4">
         <Panel title="Leave waiting for approval" action="Review" onAction={go("leave")} error={leave.error}>
@@ -103,7 +103,7 @@ export default function OverviewTab({ onNavigate }) {
           {d.pendingOt.length === 0 ? <Empty>Nothing waiting.</Empty> : d.pendingOt.slice(0, 6).map((r) => (
             <Row key={r.id} left={r.name}
               sub={`${r.type === "OT" ? "Overtime" : "Undertime"} · ${day(r.date)}${r.time_from && r.time_to ? ` · ${r.time_from}–${r.time_to}` : ""}`}
-              right={<span style={{ color: r.match === "match" ? "#5af07a" : "#f0c85a" }}>{hrs(r.hours)}{r.match === "match" ? " ✓" : r.match === "no_record" ? " · no record" : " · check"}</span>} />
+              right={<span style={{ color: r.match === "match" ? "#2f7d57" : "#b7791f" }}>{hrs(r.hours)}{r.match === "match" ? " ✓" : r.match === "no_record" ? " · no record" : " · check"}</span>} />
           ))}
           {d.pendingOt.length > 6 && <Empty>+ {d.pendingOt.length - 6} more</Empty>}
         </Panel>
@@ -111,7 +111,7 @@ export default function OverviewTab({ onNavigate }) {
         <Panel title="Away today and in the next 14 days" action="All requests" onAction={go("leave")} error={leave.error}>
           {d.offLeaveToday.length + d.upcoming.length === 0 ? <Empty>No approved leave coming up.</Empty> : (
             <>
-              {d.offLeaveToday.map((r) => <Row key={r.id} left={r.name} sub={r.leave_type} right={<span style={{ color: "#5af07a" }}>Out today · until {day(r.end_date)}</span>} />)}
+              {d.offLeaveToday.map((r) => <Row key={r.id} left={r.name} sub={r.leave_type} right={<span style={{ color: "#2f7d57" }}>Out today · until {day(r.end_date)}</span>} />)}
               {d.upcoming.slice(0, 6).map((r) => <Row key={r.id} left={r.name} sub={r.leave_type} right={range(r.start_date, r.end_date)} />)}
             </>
           )}

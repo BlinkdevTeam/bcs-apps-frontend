@@ -4,10 +4,10 @@ import api from "../leaveApi";
 const FONT = { fontFamily: "system-ui,sans-serif" };
 const MONO = { fontFamily: "monospace" };
 const STATUS = {
-  pending:   { label: "Pending",   color: "#f0c85a", bg: "#1f1a0f", border: "#3a3010" },
-  approved:  { label: "Approved",  color: "#5af07a", bg: "#0a1a0a", border: "#1e3a1e" },
-  rejected:  { label: "Rejected",  color: "#f05a5a", bg: "#1f0f0f", border: "#3a1010" },
-  cancelled: { label: "Cancelled", color: "#888",    bg: "#141414", border: "#2a2a2a" },
+  pending:   { label: "Pending",   color: "#b7791f", bg: "#fbf3e3", border: "#ecdcae" },
+  approved:  { label: "Approved",  color: "#2f7d57", bg: "#eaf4ee", border: "#cfe6d8" },
+  rejected:  { label: "Rejected",  color: "#c0453a", bg: "#fbecea", border: "#f1c9c4" },
+  cancelled: { label: "Cancelled", color: "#77736a",    bg: "#ffffff", border: "#dcd8cd" },
 };
 const day = (s) => new Date(s + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 const range = (a, b) => (a === b ? day(a) : `${day(a)} – ${day(b)}`);
@@ -53,24 +53,24 @@ export default function LeaveRequestsTab({ onChanged }) {
   const pending = all.filter((r) => r.status === "pending").length;
   const approvedDays = all.filter((r) => r.status === "approved").reduce((s, r) => s + r.total_days, 0);
   const Card = ({ label, value, color }) => (
-    <div className="rounded-xl px-4 py-3" style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e" }}>
-      <p className="text-gray-600 text-xs mb-1" style={FONT}>{label}</p>
-      <p className="text-2xl" style={{ ...MONO, color: color || "#fff" }}>{value}</p>
+    <div className="rounded-xl px-4 py-3" style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}>
+      <p className="text-[#77736a] text-xs mb-1" style={FONT}>{label}</p>
+      <p className="text-2xl" style={{ ...MONO, color: color || "#1c1b18" }}>{value}</p>
     </div>
   );
-  const sel = { ...FONT, backgroundColor: "#111", border: "1px solid #2a2a2a", color: "#ccc" };
+  const sel = { ...FONT, backgroundColor: "#ffffff", border: "1px solid #dcd8cd", color: "#3d3b35" };
 
   return (
     <div>
       <div className="grid grid-cols-3 gap-3 mb-5">
-        <Card label="Pending approval" value={pending} color={pending ? "#f0c85a" : "#fff"} />
+        <Card label="Pending approval" value={pending} color={pending ? "#b7791f" : "#1c1b18"} />
         <Card label="Approved days (all time)" value={Math.round(approvedDays * 100) / 100} />
         <Card label="Total requests" value={all.length} />
       </div>
 
       <div className="flex flex-wrap items-center gap-2 mb-4">
         <input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="Search employee…"
-          className="text-sm rounded-lg px-3 py-2 outline-none" style={{ ...sel, color: "#fff", width: 200 }} />
+          className="text-sm rounded-lg px-3 py-2 outline-none" style={{ ...sel, color: "#1c1b18", width: 200 }} />
         <select value={status} onChange={(e) => setStatus(e.target.value)} className="text-sm rounded-lg px-3 py-2" style={sel}>
           <option value="All">Any status</option>
           {Object.entries(STATUS).map(([k, s]) => <option key={k} value={k}>{s.label}</option>)}
@@ -80,14 +80,14 @@ export default function LeaveRequestsTab({ onChanged }) {
         </select>
       </div>
 
-      {error && <p className="text-sm mb-3" style={{ ...FONT, color: "#f05a5a" }}>{error}</p>}
-      {!data && !error && <p className="text-sm text-gray-600" style={FONT}>Loading…</p>}
+      {error && <p className="text-sm mb-3" style={{ ...FONT, color: "#c0453a" }}>{error}</p>}
+      {!data && !error && <p className="text-sm text-[#77736a]" style={FONT}>Loading…</p>}
 
       {data && (
-        <div className="rounded-xl overflow-x-auto" style={{ border: "1px solid #1e1e1e" }}>
+        <div className="rounded-xl overflow-x-auto" style={{ border: "1px solid #e7e4dc" }}>
           <table className="w-full text-sm" style={{ ...FONT, borderCollapse: "collapse" }}>
             <thead>
-              <tr style={{ backgroundColor: "#0d0d0d", color: "#666" }} className="text-xs text-left">
+              <tr style={{ backgroundColor: "#ffffff", color: "#77736a" }} className="text-xs text-left">
                 {["Employee", "Leave type", "Dates", "Days", "Reason", "Filed", "Status", ""].map((h) => (
                   <th key={h} className="px-3 py-2.5 font-normal whitespace-nowrap">{h}</th>
                 ))}
@@ -95,18 +95,18 @@ export default function LeaveRequestsTab({ onChanged }) {
             </thead>
             <tbody>
               {rows.length === 0 && (
-                <tr><td colSpan={8} className="px-3 py-8 text-center text-gray-600">No leave requests{all.length ? " match these filters" : " filed yet"}.</td></tr>
+                <tr><td colSpan={8} className="px-3 py-8 text-center text-[#77736a]">No leave requests{all.length ? " match these filters" : " filed yet"}.</td></tr>
               )}
               {rows.map((r) => {
                 const st = STATUS[r.status] || STATUS.cancelled;
                 return (
-                  <tr key={r.id} style={{ borderTop: "1px solid #1a1a1a" }}>
-                    <td className="px-3 py-2.5 text-white whitespace-nowrap">{r.name}<div className="text-gray-600 text-xs">{r.department}</div></td>
-                    <td className="px-3 py-2.5 text-gray-300 whitespace-nowrap">{r.leave_type || "—"}{r.is_paid === false && <span className="text-gray-600 text-xs"> · unpaid</span>}</td>
-                    <td className="px-3 py-2.5 text-gray-300 whitespace-nowrap">{range(r.start_date, r.end_date)}</td>
-                    <td className="px-3 py-2.5 text-white" style={MONO}>{r.total_days}</td>
-                    <td className="px-3 py-2.5 text-gray-500" style={{ maxWidth: 240 }}>{r.reason || "—"}</td>
-                    <td className="px-3 py-2.5 text-gray-600 whitespace-nowrap">{filed(r.created_at)}</td>
+                  <tr key={r.id} style={{ borderTop: "1px solid #f1efe9" }}>
+                    <td className="px-3 py-2.5 text-[#1c1b18] whitespace-nowrap">{r.name}<div className="text-[#77736a] text-xs">{r.department}</div></td>
+                    <td className="px-3 py-2.5 text-[#3d3b35] whitespace-nowrap">{r.leave_type || "—"}{r.is_paid === false && <span className="text-[#77736a] text-xs"> · unpaid</span>}</td>
+                    <td className="px-3 py-2.5 text-[#3d3b35] whitespace-nowrap">{range(r.start_date, r.end_date)}</td>
+                    <td className="px-3 py-2.5 text-[#1c1b18]" style={MONO}>{r.total_days}</td>
+                    <td className="px-3 py-2.5 text-[#77736a]" style={{ maxWidth: 240 }}>{r.reason || "—"}</td>
+                    <td className="px-3 py-2.5 text-[#77736a] whitespace-nowrap">{filed(r.created_at)}</td>
                     <td className="px-3 py-2.5">
                       <span className="text-xs px-2 py-0.5 rounded-full" style={{ color: st.color, backgroundColor: st.bg, border: `1px solid ${st.border}` }}>{st.label}</span>
                     </td>
@@ -114,9 +114,9 @@ export default function LeaveRequestsTab({ onChanged }) {
                       {r.status === "pending" && (
                         <>
                           <button disabled={busy === r.id} onClick={() => decide(r, "approved")}
-                            className="text-xs px-2.5 py-1 rounded-md mr-1.5" style={{ color: "#5af07a", border: "1px solid #1e3a1e", background: "#0a1a0a" }}>Approve</button>
+                            className="text-xs px-2.5 py-1 rounded-md mr-1.5" style={{ color: "#2f7d57", border: "1px solid #cfe6d8", background: "#eaf4ee" }}>Approve</button>
                           <button disabled={busy === r.id} onClick={() => decide(r, "rejected")}
-                            className="text-xs px-2.5 py-1 rounded-md" style={{ color: "#f05a5a", border: "1px solid #3a1010", background: "#1f0f0f" }}>Reject</button>
+                            className="text-xs px-2.5 py-1 rounded-md" style={{ color: "#c0453a", border: "1px solid #f1c9c4", background: "#fbecea" }}>Reject</button>
                         </>
                       )}
                     </td>
@@ -127,7 +127,7 @@ export default function LeaveRequestsTab({ onChanged }) {
           </table>
         </div>
       )}
-      <p className="text-xs text-gray-700 mt-3" style={FONT}>Approving moves the days from pending to used on the employee's leave balance.</p>
+      <p className="text-xs text-[#77736a] mt-3" style={FONT}>Approving moves the days from pending to used on the employee's leave balance.</p>
     </div>
   );
 }

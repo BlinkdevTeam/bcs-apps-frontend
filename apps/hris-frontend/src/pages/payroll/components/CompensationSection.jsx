@@ -1,5 +1,5 @@
 import React from "react";
-import { Avatar, fmt } from "../../../data/compData";
+import { Avatar, fmt } from "../../../data/compDataLight";
 
 export default function CompensationSection({
   employees,
@@ -12,10 +12,10 @@ export default function CompensationSection({
   const lastRun = runs.find(r => r.status === "Processed");
 
   return (
-    <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #1e1e1e" }}>
+    <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #e7e4dc" }}>
       <table className="w-full text-sm">
         <thead>
-          <tr style={{ backgroundColor: "#0a0a0a", borderBottom: "1px solid #1e1e1e" }}>
+          <tr style={{ backgroundColor: "#f6f4ee", borderBottom: "1px solid #e7e4dc" }}>
             {[
               "Employee",
               "Department",
@@ -26,7 +26,7 @@ export default function CompensationSection({
             ].map((h) => (
               <th
                 key={h}
-                className="px-4 py-3 text-left font-normal text-gray-600"
+                className="px-4 py-3 text-left font-normal text-[#77736a]"
                 style={{
                   fontFamily: "system-ui,sans-serif",
                   fontSize: 11,
@@ -52,8 +52,8 @@ export default function CompensationSection({
                 key={emp.id}
                 style={{
                   borderBottom:
-                    i < employees.length - 1 ? "1px solid #141414" : "none",
-                  backgroundColor: "#0d0d0d",
+                    i < employees.length - 1 ? "1px solid #ffffff" : "none",
+                  backgroundColor: "#ffffff",
                 }}
               >
                 {/* Employee */}
@@ -61,25 +61,25 @@ export default function CompensationSection({
                   <div className="flex items-center gap-2">
                     <Avatar emp={emp} size={28} />
                     <div>
-                      <p className="text-gray-200 text-sm">{emp.name}</p>
-                      <p className="text-gray-600 text-xs">{emp.role}</p>
+                      <p className="text-[#3d3b35] text-sm">{emp.name}</p>
+                      <p className="text-[#77736a] text-xs">{emp.role}</p>
                     </div>
                   </div>
                 </td>
 
                 {/* Dept */}
-                <td className="px-4 py-3 text-gray-400 text-xs">
+                <td className="px-4 py-3 text-[#5f5b52] text-xs">
                   {emp.dept}
                 </td>
 
                 {/* Pay Frequency */}
-                <td className="px-4 py-3 text-gray-400 text-xs">
+                <td className="px-4 py-3 text-[#5f5b52] text-xs">
                   {emp.payFreq}
                 </td>
 
                 {/* Salary */}
                 <td
-                  className="px-4 py-3 text-gray-200 text-sm"
+                  className="px-4 py-3 text-[#3d3b35] text-sm"
                   style={{ fontFamily: "monospace" }}
                 >
                   {fmt(emp.salaryNumeric)}
@@ -91,9 +91,9 @@ export default function CompensationSection({
                     className="text-xs px-2 py-0.5 rounded-full"
                     style={{
                       backgroundColor:
-                        emp.status === "Active" ? "#0f1f0f" : "#1f0f0f",
+                        emp.status === "Active" ? "#eaf4ee" : "#fbecea",
                       color:
-                        emp.status === "Active" ? "#5af07a" : "#f05a5a",
+                        emp.status === "Active" ? "#2f7d57" : "#c0453a",
                     }}
                   >
                     {emp.status}
@@ -108,9 +108,9 @@ export default function CompensationSection({
                       onClick={() => onPayslip(emp, lastRun)}
                       className="text-xs px-2 py-1 rounded hover:opacity-80"
                       style={{
-                        backgroundColor: "#111",
-                        border: "1px solid #2a2a2a",
-                        color: "#aaa",
+                        backgroundColor: "#ffffff",
+                        border: "1px solid #dcd8cd",
+                        color: "#5f5b52",
                         fontFamily: "system-ui,sans-serif"
                       }}
                     >
@@ -121,9 +121,9 @@ export default function CompensationSection({
                       onClick={() => onEdit(emp)}
                       className="text-xs px-2 py-1 rounded hover:opacity-80"
                       style={{
-                        backgroundColor: hasAdjustments ? "#1a3a1a" : "#111",
-                        border: "1px solid #2a2a2a",
-                        color: hasAdjustments ? "#5af07a" : "#aaa",
+                        backgroundColor: hasAdjustments ? "#1a3a1a" : "#ffffff",
+                        border: "1px solid #dcd8cd",
+                        color: hasAdjustments ? "#2f7d57" : "#5f5b52",
                         fontFamily: "system-ui,sans-serif"
                       }}
                     >
