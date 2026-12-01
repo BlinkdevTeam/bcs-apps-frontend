@@ -3,7 +3,7 @@ import axios from "axios";
 
 const api = axios.create({
   // baseURL: "https://hris.blinkcreativestudio.com/api",
-  baseURL: "http://localhost:3001/api",
+  baseURL: (import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/[/]+$/, "") + "/api",
   withCredentials: true,
 });
 

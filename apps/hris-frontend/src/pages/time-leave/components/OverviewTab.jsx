@@ -1,379 +1,129 @@
-import React from "react";
-import { EMPLOYEES, LEAVE_BALANCES } from "../../../data/compData";
+import React, { useState, useEffect, useMemo } from "react";
+import api from "../leaveApi";
 
-// ── Tokens: match the light app shell (#f8f7f3 / Georgia headings / system-ui body)
-const C = {
-  ink: "#1c1b18",
-  muted: "#77736a",
-  line: "#e7e4dc",
-  surface: "#ffffff",
-  wash: "#f1efe9",
-  present: "#2f7d57",
-  remote: "#3b6ea8",
-  late: "#b7791f",
-  absent: "#c0453a",
-  leave: "#7a5ea8",
-};
+const FONT = { fontFamily: "system-ui,sans-serif" };
+const MONO = { fontFamily: "monospace" };
+const iso = (d) => d.toLocaleDateString("en-CA");
+const day = (s) => new Date(s + "T00:00:00").toLocaleDateString("en-US", { month: "short", day: "numeric" });
+const range = (a, b) => (a === b ? day(a) : `${day(a)} – ${day(b)}`);
+const hrs = (v) => (v === null || v === undefined ? "—" : `${Math.round(v * 100) / 100}h`);
+const msg = (e, what) => e.response?.status === 403 ? `You do not have permission to view ${what}.` : `Could not load ${what}.`;
 
-const STATUSES = [
-  { key: "Present", color: C.present },
-  { key: "Remote", color: C.remote },
-  { key: "Late", color: C.late },
-  { key: "Absent", color: C.absent },
-  { key: "On Leave", color: C.leave },
-];
-
-// leave type -> which balance bucket it draws from
-const BUCKET = {
-  "Vacation Leave": "annual",
-  "Sick Leave": "sick",
-  "Emergency Leave": "emergency",
-};
-
-const sans = { fontFamily: "system-ui, sans-serif" };
-const fmtHrs = (n) => `${Number(n).toFixed(1)} h`;
-
-function Person({ emp, size = 36 }) {
-  if (!emp) return null;
-  const hues = [C.present, C.remote, C.late, C.absent, C.leave];
-  const color = hues[emp.id % hues.length];
+function Card({ label, value, sub, color, onClick }) {
   return (
-    <div
-      className="rounded-full flex items-center justify-center font-semibold shrink-0"
-      style={{
-        ...sans,
-        width: size,
-        height: size,
-        fontSize: size < 32 ? 11 : 12,
-        color,
-        backgroundColor: color + "1a",
-      }}
-      aria-hidden="true"
-    >
-      {emp.avatar}
+    <div onClick={onClick} className="rounded-xl px-4 py-3" style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e", cursor: onClick ? "pointer" : "default" }}>
+      <p className="text-gray-600 text-xs mb-1" style={FONT}>{label}</p>
+      <p className="text-2xl" style={{ ...MONO, color: color || "#fff" }}>{value}</p>
+      {sub && <p className="text-gray-600 text-xs mt-1" style={FONT}>{sub}</p>}
     </div>
   );
 }
 
-function Card({ title, aside, children, className = "" }) {
+function Panel({ title, action, onAction, error, children }) {
   return (
-    <section
-      className={`rounded-2xl p-6 ${className}`}
-      style={{ backgroundColor: C.surface, border: `1px solid ${C.line}` }}
-    >
-      {(title || aside) && (
-        <header className="flex items-baseline justify-between mb-4">
-          <h2 className="text-lg" style={{ color: C.ink }}>
-            {title}
-          </h2>
-          {aside}
-        </header>
-      )}
-      {children}
-    </section>
-  );
-}
-
-// ── Who's in today: one stacked bar instead of five empty boxes
-// function TodayStrip({ attendance, onNavigate }) {
-//   const total = EMPLOYEES.length;
-//   const counts = STATUSES.map((s) => ({
-//     ...s,
-//     n: attendance.filter((a) => a.status === s.key).length,
-//   }));
-//   const recorded = counts.reduce((sum, c) => sum + c.n, 0);
-//   const inToday = counts[0].n + counts[1].n + counts[2].n;
-
-//   return (
-//     <Card>
-//       <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
-//         <div>
-//           <p className="text-3xl" style={{ color: C.ink, letterSpacing: "-0.02em" }}>
-//             {recorded === 0 ? "No attendance logged yet" : `${inToday} of ${total} are working today`}
-//           </p>
-//           <p className="text-sm mt-1" style={{ ...sans, color: C.muted }}>
-//             {recorded === 0
-//               ? "Records appear here as people clock in."
-//               : `${total - recorded > 0 ? `${total - recorded} not yet logged · ` : ""}Click a status to see who.`}
-//           </p>
-//         </div>
-//         <button
-//           onClick={() => onNavigate?.("attendance")}
-//           className="text-sm px-3 py-1.5 rounded-lg cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2"
-//           style={{ ...sans, color: C.ink, border: `1px solid ${C.line}`, backgroundColor: C.surface }}
-//         >
-//           Open attendance
-//         </button>
-//       </div>
-
-//       {/* bar */}
-//       <div
-//         className="flex h-2.5 rounded-full overflow-hidden"
-//         style={{ backgroundColor: C.wash }}
-//         role="img"
-//         aria-label={counts.map((c) => `${c.n} ${c.key}`).join(", ")}
-//       >
-//         {counts.map(
-//           (c) =>
-//             c.n > 0 && (
-//               <div
-//                 key={c.key}
-//                 style={{ width: `${(c.n / total) * 100}%`, backgroundColor: c.color }}
-//               />
-//             ),
-//         )}
-//       </div>
-
-//       {/* legend = filters */}
-//       <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mt-4">
-//         {counts.map((c) => (
-//           <button
-//             key={c.key}
-//             onClick={() => onNavigate?.("attendance", c.key)}
-//             className="flex items-center gap-2.5 text-left rounded-xl px-3 py-2.5 cursor-pointer transition-colors hover:bg-[#f6f4ee] focus-visible:outline-2 focus-visible:outline-offset-2"
-//             style={{ border: `1px solid ${C.line}` }}
-//           >
-//             <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: c.color }} />
-//             <span className="text-xl leading-none" style={{ color: c.n ? C.ink : C.muted }}>
-//               {c.n}
-//             </span>
-//             <span className="text-sm" style={{ ...sans, color: C.muted }}>
-//               {c.key}
-//             </span>
-//           </button>
-//         ))}
-//       </div>
-//     </Card>
-//   );
-// }
-
-// ── One decision row
-function RequestRow({ req, onApprove, onReject }) {
-  const emp = EMPLOYEES.find((e) => e.id === req.empId);
-  const bucket = BUCKET[req.type];
-  const bal = LEAVE_BALANCES.find((b) => b.empId === req.empId)?.[bucket];
-  const remaining = bal ? bal.total - bal.used : null;
-  const after = remaining !== null ? remaining - req.days : null;
-  const over = after !== null && after < 0;
-
-  return (
-    <li
-      className="flex flex-wrap items-center gap-x-4 gap-y-3 py-4"
-      style={{ borderTop: `1px solid ${C.line}` }}
-    >
-      <Person emp={emp} />
-
-      <div className="flex-1 min-w-[220px]">
-        <p className="text-base" style={{ color: C.ink }}>
-          {emp?.name}
-          <span className="text-sm ml-2" style={{ ...sans, color: C.muted }}>
-            {emp?.dept}
-          </span>
-        </p>
-        <p className="text-sm mt-0.5" style={{ ...sans, color: C.ink }}>
-          {req.type}, {req.from}
-          {req.days > 1 ? ` to ${req.to}` : ""}{" "}
-          <span style={{ color: C.muted }}>
-            ({req.days} {req.days === 1 ? "day" : "days"})
-          </span>
-        </p>
-        <p className="text-xs mt-1" style={{ ...sans, color: over ? C.absent : C.muted }}>
-          {over
-            ? `Over balance by ${Math.abs(after)}d`
-            : after !== null
-              ? `Leaves ${after}d of ${bal.total}d`
-              : "No balance tracked for this type"}
-          {req.reason ? ` · “${req.reason}”` : ""}
-        </p>
+    <div className="rounded-xl" style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e" }}>
+      <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: "1px solid #1a1a1a" }}>
+        <span className="text-sm text-white" style={FONT}>{title}</span>
+        {action && <button onClick={onAction} className="text-xs text-gray-500 hover:text-white" style={FONT}>{action} →</button>}
       </div>
-
-      <div className="flex items-center gap-2 ml-auto">
-        <button
-          onClick={() => onReject(req.id)}
-          className="px-3.5 py-2 rounded-lg text-sm cursor-pointer transition-colors hover:bg-[#f6f4ee] focus-visible:outline-2 focus-visible:outline-offset-2"
-          style={{ ...sans, color: C.ink, border: `1px solid ${C.line}` }}
-          aria-label={`Decline ${emp?.name}'s ${req.type}`}
-        >
-          Decline
-        </button>
-        <button
-          onClick={() => onApprove(req.id)}
-          className="px-3.5 py-2 rounded-lg text-sm font-medium cursor-pointer transition-opacity hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2"
-          style={{ ...sans, color: "#fff", backgroundColor: over ? C.late : C.ink }}
-          aria-label={`Approve ${emp?.name}'s ${req.type}`}
-        >
-          {over ? "Approve anyway" : "Approve"}
-        </button>
+      <div className="px-4 py-2">
+        {error ? <p className="text-xs py-3" style={{ ...FONT, color: "#f05a5a" }}>{error}</p> : children}
       </div>
-    </li>
+    </div>
   );
 }
 
-function Queue({ leaveRequests, onApprove, onReject, onNavigate }) {
-  const pending = leaveRequests.filter((r) => r.status === "Pending");
+const Empty = ({ children }) => <p className="text-xs text-gray-600 py-4" style={FONT}>{children}</p>;
+const Row = ({ left, sub, right }) => (
+  <div className="flex items-center justify-between gap-3 py-2.5" style={{ borderTop: "1px solid #151515" }}>
+    <div className="min-w-0">
+      <div className="text-sm text-white truncate" style={FONT}>{left}</div>
+      {sub && <div className="text-xs text-gray-600 truncate" style={FONT}>{sub}</div>}
+    </div>
+    <div className="text-xs text-gray-400 whitespace-nowrap" style={FONT}>{right}</div>
+  </div>
+);
+
+export default function OverviewTab({ onNavigate }) {
+  const [leave, setLeave] = useState({ rows: null, error: "" });
+  const [ot, setOt]       = useState({ rows: null, error: "" });
+  const [att, setAtt]     = useState({ rows: null, error: "" });
+  const [emps, setEmps]   = useState({ rows: null, error: "" });
+  const today = iso(new Date());
+
+  useEffect(() => {
+    api.get("/api/leave-requests").then((r) => setLeave({ rows: r.data.records, error: "" })).catch((e) => setLeave({ rows: [], error: msg(e, "leave requests") }));
+    api.get("/api/overtime").then((r) => setOt({ rows: r.data.records, error: "" })).catch((e) => setOt({ rows: [], error: msg(e, "OT / UT") }));
+    api.get("/api/attendance", { params: { from: today, to: today } }).then((r) => setAtt({ rows: r.data.records, error: "" })).catch((e) => setAtt({ rows: [], error: msg(e, "attendance") }));
+    api.get("/api/leave-balances").then((r) => setEmps({ rows: r.data.employees || [], error: "" })).catch((e) => setEmps({ rows: [], error: msg(e, "employees") }));
+  }, [today]);
+
+  const d = useMemo(() => {
+    const L = leave.rows || [], O = ot.rows || [], A = att.rows || [];
+    const soon = iso(new Date(Date.now() + 14 * 86400000));
+    const approved = L.filter((r) => r.status === "approved");
+    return {
+      pendingLeave: L.filter((r) => r.status === "pending"),
+      pendingOt: O.filter((r) => r.status === "pending"),
+      offLeaveToday: approved.filter((r) => r.start_date <= today && r.end_date >= today),
+      upcoming: approved.filter((r) => r.start_date > today && r.start_date <= soon).sort((a, b) => a.start_date.localeCompare(b.start_date)),
+      timedIn: A.length,
+      noTimeOut: A.filter((r) => !r.time_out),
+      mismatched: O.filter((r) => r.status === "pending" && r.match !== "match"),
+    };
+  }, [leave.rows, ot.rows, att.rows, today]);
+
+  const loading = !leave.rows || !ot.rows || !att.rows || !emps.rows;
+  const headcount = emps.rows ? emps.rows.length : null;
+  const go = (tab) => () => onNavigate && onNavigate(tab);
+
   return (
-    <Card
-      title="Leave requests to review"
-      aside={
-        pending.length > 0 && (
-          <button
-            onClick={() => onNavigate?.("leave")}
-            className="text-sm cursor-pointer underline-offset-4 hover:underline"
-            style={{ ...sans, color: C.muted }}
-          >
-            {pending.length} waiting
-          </button>
-        )
-      }
-    >
-      {pending.length === 0 ? (
-        <div className="py-10 text-center">
-          <p className="text-base" style={{ color: C.ink }}>
-            Nothing waiting on you
-          </p>
-          <p className="text-sm mt-1" style={{ ...sans, color: C.muted }}>
-            New leave requests will show up here.
-          </p>
-        </div>
-      ) : (
-        <ul className="-mb-4">
-          {pending.map((r) => (
-            <RequestRow key={r.id} req={r} onApprove={onApprove} onReject={onReject} />
-          ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
-
-// ── Side cards
-function Hours({ otRecords, onNavigate }) {
-  const sum = (f) => otRecords.filter(f).reduce((s, r) => s + r.hours, 0);
-  const ot = sum((r) => r.type === "OT" && r.status === "Approved");
-  const ut = sum((r) => r.type === "UT");
-  const max = Math.max(ot, ut, 1);
-  const otPending = otRecords.filter((r) => r.status === "Pending").length;
-  const utFlagged = otRecords.filter((r) => r.status === "Flagged").length;
-
-  const bar = (label, value, color) => (
     <div>
-      <div className="flex justify-between text-sm mb-1.5" style={sans}>
-        <span style={{ color: C.muted }}>{label}</span>
-        <span style={{ color: C.ink }}>{fmtHrs(value)}</span>
+      <div className="grid grid-cols-4 gap-3 mb-5">
+        <Card label="Leave awaiting approval" value={leave.error ? "—" : d.pendingLeave.length} color={d.pendingLeave.length ? "#f0c85a" : "#fff"} onClick={go("leave")} />
+        <Card label="OT / UT awaiting approval" value={ot.error ? "—" : d.pendingOt.length}
+          sub={d.mismatched.length ? `${d.mismatched.length} don't match time-in/out` : undefined}
+          color={d.pendingOt.length ? "#f0c85a" : "#fff"} onClick={go("otut")} />
+        <Card label="On leave today" value={leave.error ? "—" : d.offLeaveToday.length} sub={headcount ? `of ${headcount} active employees` : undefined} onClick={go("leave")} />
+        <Card label="Timed in today" value={att.error ? "—" : d.timedIn}
+          sub={d.noTimeOut.length ? `${d.noTimeOut.length} still without time-out` : headcount ? `of ${headcount} active employees` : undefined} onClick={go("attendance")} />
       </div>
-      <div className="h-1.5 rounded-full" style={{ backgroundColor: C.wash }}>
-        <div className="h-full rounded-full" style={{ width: `${(value / max) * 100}%`, backgroundColor: color }} />
-      </div>
-    </div>
-  );
 
-  return (
-    <Card title="Overtime and undertime">
-      <div className="space-y-4">
-        {bar("Approved overtime", ot, C.present)}
-        {bar("Undertime", ut, C.absent)}
-      </div>
-      {(otPending > 0 || utFlagged > 0) && (
-        <button
-          onClick={() => onNavigate?.("otut")}
-          className="mt-5 w-full text-left text-sm rounded-xl px-3.5 py-3 cursor-pointer hover:bg-[#f6f4ee] transition-colors"
-          style={{ ...sans, color: C.ink, border: `1px solid ${C.line}` }}
-        >
-          {otPending > 0 && `${otPending} overtime ${otPending === 1 ? "request needs" : "requests need"} approval`}
-          {otPending > 0 && utFlagged > 0 && <br />}
-          {utFlagged > 0 && (
-            <span style={{ color: C.absent }}>
-              {utFlagged} undertime {utFlagged === 1 ? "record is" : "records are"} flagged
-            </span>
-          )}
-        </button>
-      )}
-    </Card>
-  );
-}
+      {loading && <p className="text-xs text-gray-600 mb-3" style={FONT}>Loading…</p>}
 
-function LowBalance({ onNavigate }) {
-  const low = LEAVE_BALANCES.map((b) => ({
-    ...b,
-    left: b.annual.total - b.annual.used,
-    emp: EMPLOYEES.find((e) => e.id === b.empId),
-  }))
-    .filter((b) => b.left <= 2)
-    .sort((a, b) => a.left - b.left);
-
-  return (
-    <Card
-      title="Low on annual leave"
-      aside={
-        <button
-          onClick={() => onNavigate?.("balances")}
-          className="text-sm cursor-pointer underline-offset-4 hover:underline"
-          style={{ ...sans, color: C.muted }}
-        >
-          All balances
-        </button>
-      }
-    >
-      {low.length === 0 ? (
-        <p className="text-sm" style={{ ...sans, color: C.muted }}>
-          Everyone has more than 2 days left.
-        </p>
-      ) : (
-        <ul className="space-y-4">
-          {low.map((b) => (
-            <li key={b.empId} className="flex items-center gap-3">
-              <Person emp={b.emp} size={30} />
-              <div className="flex-1">
-                <div className="flex justify-between text-sm mb-1.5" style={sans}>
-                  <span style={{ color: C.ink }}>{b.emp?.name}</span>
-                  <span style={{ color: b.left === 0 ? C.absent : C.late }}>
-                    {b.left}d of {b.annual.total}d left
-                  </span>
-                </div>
-                <div className="h-1.5 rounded-full" style={{ backgroundColor: C.wash }}>
-                  <div
-                    className="h-full rounded-full"
-                    style={{
-                      width: `${(b.annual.used / b.annual.total) * 100}%`,
-                      backgroundColor: b.left === 0 ? C.absent : C.late,
-                    }}
-                  />
-                </div>
-              </div>
-            </li>
+      <div className="grid grid-cols-2 gap-4">
+        <Panel title="Leave waiting for approval" action="Review" onAction={go("leave")} error={leave.error}>
+          {d.pendingLeave.length === 0 ? <Empty>Nothing waiting.</Empty> : d.pendingLeave.slice(0, 6).map((r) => (
+            <Row key={r.id} left={r.name} sub={`${r.leave_type} · ${range(r.start_date, r.end_date)}`} right={`${r.total_days} day${r.total_days === 1 ? "" : "s"}`} />
           ))}
-        </ul>
-      )}
-    </Card>
-  );
-}
+          {d.pendingLeave.length > 6 && <Empty>+ {d.pendingLeave.length - 6} more</Empty>}
+        </Panel>
 
-// ── Page
-export default function OverviewTab({
-  // attendance,
-  leaveRequests,
-  otRecords,
-  onApprove,
-  onReject,
-  onNavigate, // optional: (tabKey, filter?) => void
-}) {
-  return (
-    <div className="space-y-6">
-      {/* <TodayStrip attendance={attendance} onNavigate={onNavigate} /> */}
+        <Panel title="OT / UT waiting for approval" action="Review" onAction={go("otut")} error={ot.error}>
+          {d.pendingOt.length === 0 ? <Empty>Nothing waiting.</Empty> : d.pendingOt.slice(0, 6).map((r) => (
+            <Row key={r.id} left={r.name}
+              sub={`${r.type === "OT" ? "Overtime" : "Undertime"} · ${day(r.date)}${r.time_from && r.time_to ? ` · ${r.time_from}–${r.time_to}` : ""}`}
+              right={<span style={{ color: r.match === "match" ? "#5af07a" : "#f0c85a" }}>{hrs(r.hours)}{r.match === "match" ? " ✓" : r.match === "no_record" ? " · no record" : " · check"}</span>} />
+          ))}
+          {d.pendingOt.length > 6 && <Empty>+ {d.pendingOt.length - 6} more</Empty>}
+        </Panel>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
-        <div className="lg:col-span-2">
-          <Queue
-            leaveRequests={leaveRequests}
-            onApprove={onApprove}
-            onReject={onReject}
-            onNavigate={onNavigate}
-          />
-        </div>
-        <div className="space-y-6">
-          <Hours otRecords={otRecords} onNavigate={onNavigate} />
-          <LowBalance onNavigate={onNavigate} />
-        </div>
+        <Panel title="Away today and in the next 14 days" action="All requests" onAction={go("leave")} error={leave.error}>
+          {d.offLeaveToday.length + d.upcoming.length === 0 ? <Empty>No approved leave coming up.</Empty> : (
+            <>
+              {d.offLeaveToday.map((r) => <Row key={r.id} left={r.name} sub={r.leave_type} right={<span style={{ color: "#5af07a" }}>Out today · until {day(r.end_date)}</span>} />)}
+              {d.upcoming.slice(0, 6).map((r) => <Row key={r.id} left={r.name} sub={r.leave_type} right={range(r.start_date, r.end_date)} />)}
+            </>
+          )}
+        </Panel>
+
+        <Panel title="Today's attendance" action="Attendance" onAction={go("attendance")} error={att.error}>
+          {(att.rows || []).length === 0 ? <Empty>No time-ins recorded today yet.</Empty> : att.rows.slice(0, 8).map((r) => (
+            <Row key={r.id} left={r.name} sub={r.department}
+              right={<span style={MONO}>{r.time_in}{r.time_out ? ` – ${r.time_out}` : " – …"}</span>} />
+          ))}
+          {(att.rows || []).length > 8 && <Empty>+ {att.rows.length - 8} more</Empty>}
+        </Panel>
       </div>
     </div>
   );
