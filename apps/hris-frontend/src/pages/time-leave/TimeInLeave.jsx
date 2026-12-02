@@ -39,7 +39,20 @@ import {
   OFFSET_REQUESTS_SEED,
 } from "../../data/compData";
 
-// ── DESIGN TOKENS ─────────────────────────────────────────────────────────────
+// ── monday.com-style dark palette (matches the rest of the app) ──
+const T = {
+  bg: "#181B34",
+  surface: "#292F4C",
+  header: "#242945",
+  border: "#3B4268",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  textFaint: "#676879",
+  primary: "#579BFC",
+  amber: "#FDAB3D",
+};
+
+const FONT = "Figtree, Poppins, system-ui, sans-serif";
 
 function fmt(n) {
   return n.toLocaleString("en-US", {
@@ -51,14 +64,6 @@ function fmt(n) {
 // ── DYNAMIC CUTOFF ─────────────────────────────────────────────────────────────
 
 function getDynamicCutoffEnd() { const today = new Date(); const year = today.getFullYear(); const month = today.getMonth(); const getCutoffDate = (year, month, cutoffDay) => { const cutoff = new Date(year, month, cutoffDay); const weekday = cutoff.getDay(); let daysBefore; if (weekday === 1 || weekday === 2) { daysBefore = 4; } else if (weekday === 3 || weekday === 4 || weekday === 5) { daysBefore = 2; } else { daysBefore = 2; } const cutoffDate = new Date(cutoff); cutoffDate.setDate(cutoffDate.getDate() - daysBefore); return { cutoff, cutoffDate, }; }; const cutoff15 = getCutoffDate(year, month, 15); const lastDayOfMonth = new Date(year, month + 1, 0).getDate(); const cutoff30Day = Math.min(30, lastDayOfMonth); const cutoff30 = getCutoffDate(year, month, cutoff30Day); const todayDate = new Date(year, month, today.getDate()); if (todayDate <= cutoff15.cutoffDate) { return cutoff15.cutoffDate.toLocaleDateString("en-US", { month: "short", day: "numeric", }); } if (todayDate <= cutoff30.cutoffDate) { return cutoff30.cutoffDate.toLocaleDateString("en-US", { month: "short", day: "numeric", }); } const nextMonth = month === 11 ? 0 : month + 1; const nextYear = month === 11 ? year + 1 : year; const nextCutoff15 = getCutoffDate(nextYear, nextMonth, 15); return nextCutoff15.cutoffDate.toLocaleDateString("en-US", { month: "short", day: "numeric", }); }
-
-// ── STAT CARD ─────────────────────────────────────────────────────────────────
-
-// <StatCard
-//   label="Total Annual Payroll"
-//   value={fmt(totalPayroll)}
-//   sub="All active employees"
-// />
 
 // ── TIME & LEAVE PAGE ─────────────────────────────────────────────────────────
 
@@ -209,30 +214,12 @@ export default function TimeAndLeave() {
   }
 
   const TABS = [
-    {
-      key: "overview",
-      label: "Overview",
-    },
-    {
-      key: "attendance",
-      label: "Attendance",
-    },
-    {
-      key: "leave",
-      label: "Leave Requests",
-    },
-    {
-      key: "balances",
-      label: "Leave Balances",
-    },
-    {
-      key: "otut",
-      label: "OT / UT",
-    },
-    {
-      key: "offset",
-      label: "Offset",
-    },
+    { key: "overview", label: "Overview" },
+    { key: "attendance", label: "Attendance" },
+    { key: "leave", label: "Leave Requests" },
+    { key: "balances", label: "Leave Balances" },
+    { key: "otut", label: "OT / UT" },
+    { key: "offset", label: "Offset" },
   ];
 
   const pendingLeave = leaveRequests.filter(
@@ -243,25 +230,43 @@ export default function TimeAndLeave() {
     (r) => r.status === "Pending"
   ).length;
 
+  const badgeCount = (n) => (
+    <span
+      className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full"
+      style={{
+        fontFamily: "monospace",
+        backgroundColor: "rgba(253,171,61,0.15)",
+        color: T.amber,
+      }}
+    >
+      {n}
+    </span>
+  );
+
+  const iconTile = {
+    backgroundColor: T.header,
+    border: `1px solid ${T.border}`,
+    color: T.textMuted,
+  };
+
   return (
-    <div className="flex-1 overflow-hidden flex flex-col">
+    <div
+      className="flex-1 overflow-hidden flex flex-col"
+      style={{ fontFamily: FONT, backgroundColor: T.bg, color: T.text }}
+    >
       <div className="px-8 pt-8 pb-0 shrink-0">
         <div className="flex items-end justify-between mb-7">
           <div>
             <p
-              className="text-[11px] font-medium text-gray-400 uppercase tracking-[0.16em] mb-2"
-              style={{
-                fontFamily: "system-ui,sans-serif",
-              }}
+              className="text-[11px] font-medium uppercase tracking-[0.16em] mb-2"
+              style={{ color: T.textMuted }}
             >
               HR Management
             </p>
 
             <h1
-              className="text-[32px] leading-none font-normal text-gray-950"
-              style={{
-                letterSpacing: "-0.025em",
-              }}
+              className="text-[32px] leading-none font-semibold text-white"
+              style={{ letterSpacing: "-0.025em" }}
             >
               Time & Leave
             </h1>
@@ -269,48 +274,40 @@ export default function TimeAndLeave() {
 
           <div className="flex items-center gap-2.5">
             {/* Today */}
-            <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gray-50 border border-gray-100">
+            <div
+              className="flex items-center gap-3 rounded-xl px-4 py-2.5"
+              style={{
+                backgroundColor: T.surface,
+                border: `1px solid ${T.border}`,
+              }}
+            >
+              <div
+                className="flex h-7 w-7 items-center justify-center rounded-lg"
+                style={iconTile}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.7"
-                  className="h-3.5 w-3.5 text-gray-500"
+                  className="h-3.5 w-3.5"
                   aria-hidden="true"
                 >
-                  <rect
-                    width="18"
-                    height="18"
-                    x="3"
-                    y="4"
-                    rx="2"
-                    ry="2"
-                  />
-                  <path
-                    strokeLinecap="round"
-                    d="M16 2v4M8 2v4M3 10h18"
-                  />
+                  <rect width="18" height="18" x="3" y="4" rx="2" ry="2" />
+                  <path strokeLinecap="round" d="M16 2v4M8 2v4M3 10h18" />
                 </svg>
               </div>
 
               <div>
                 <p
-                  className="text-[10px] uppercase tracking-wider text-gray-400 leading-none mb-1"
-                  style={{
-                    fontFamily: "system-ui,sans-serif",
-                  }}
+                  className="text-[10px] uppercase tracking-wider leading-none mb-1"
+                  style={{ color: T.textMuted }}
                 >
                   Today
                 </p>
 
-                <p
-                  className="text-xs font-medium text-gray-800 leading-none"
-                  style={{
-                    fontFamily: "system-ui,sans-serif",
-                  }}
-                >
+                <p className="text-xs font-medium text-white leading-none">
                   {new Date().toLocaleDateString("en-US", {
                     weekday: "short",
                     month: "short",
@@ -322,15 +319,24 @@ export default function TimeAndLeave() {
             </div>
 
             {/* Cutoff */}
-            <div className="flex items-center gap-3 rounded-xl border border-gray-200 bg-white px-4 py-2.5 shadow-sm">
-              <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-gray-50 border border-gray-100">
+            <div
+              className="flex items-center gap-3 rounded-xl px-4 py-2.5"
+              style={{
+                backgroundColor: T.surface,
+                border: `1px solid ${T.border}`,
+              }}
+            >
+              <div
+                className="flex h-7 w-7 items-center justify-center rounded-lg"
+                style={iconTile}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
                   fill="none"
                   stroke="currentColor"
                   strokeWidth="1.7"
-                  className="h-3.5 w-3.5 text-gray-500"
+                  className="h-3.5 w-3.5"
                   aria-hidden="true"
                 >
                   <path
@@ -338,32 +344,21 @@ export default function TimeAndLeave() {
                     strokeLinejoin="round"
                     d="M12 6v6l4 2"
                   />
-                  <circle
-                    cx="12"
-                    cy="12"
-                    r="9"
-                  />
+                  <circle cx="12" cy="12" r="9" />
                 </svg>
               </div>
 
               <div>
                 <p
-                  className="text-[10px] uppercase tracking-wider text-gray-400 leading-none mb-1"
-                  style={{
-                    fontFamily: "system-ui,sans-serif",
-                  }}
+                  className="text-[10px] uppercase tracking-wider leading-none mb-1"
+                  style={{ color: T.textMuted }}
                 >
                   Payroll Cutoff
                 </p>
 
-                <p
-                  className="text-xs font-medium text-gray-800 leading-none"
-                  style={{
-                    fontFamily: "system-ui,sans-serif",
-                  }}
-                >
+                <p className="text-xs font-medium leading-none" style={{ color: T.text }}>
                   Ends{" "}
-                  <span className="text-black font-semibold">
+                  <span className="font-semibold" style={{ color: T.primary }}>
                     {cutoffEnd}
                   </span>
                 </p>
@@ -373,54 +368,33 @@ export default function TimeAndLeave() {
         </div>
 
         <div
-          className="flex gap-1"
-          style={{
-            borderBottom: "1px solid #e5e5e5",
-          }}
+          className="flex gap-2"
+          style={{ borderBottom: `1px solid ${T.border}` }}
         >
-          {TABS.map((t) => (
-            <button
-              key={t.key}
-              onClick={() => setActiveTab(t.key)}
-              className="px-4 py-2.5 text-sm transition-all cursor-pointer"
-              style={{
-                fontFamily: "system-ui,sans-serif",
-                color: activeTab === t.key ? "#000" : "#888",
-                borderBottom:
-                  activeTab === t.key
-                    ? "2px solid #000"
+          {TABS.map((t) => {
+            const active = activeTab === t.key;
+            return (
+              <button
+                key={t.key}
+                onClick={() => setActiveTab(t.key)}
+                className="px-4 py-2.5 text-sm transition-all cursor-pointer hover:text-white"
+                style={{
+                  color: active ? "#fff" : T.textMuted,
+                  fontWeight: active ? 500 : 400,
+                  borderBottom: active
+                    ? `2px solid ${T.primary}`
                     : "2px solid transparent",
-              }}
-            >
-              {t.label}
+                  marginBottom: -1,
+                }}
+              >
+                {t.label}
 
-              {t.key === "leave" && pendingLeave > 0 && (
-                <span
-                  className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full"
-                  style={{
-                    fontFamily: "monospace",
-                    backgroundColor: "#fdf6e8",
-                    color: "#b8860b",
-                  }}
-                >
-                  {pendingLeave}
-                </span>
-              )}
+                {t.key === "leave" && pendingLeave > 0 && badgeCount(pendingLeave)}
 
-              {t.key === "offset" && pendingOffset > 0 && (
-                <span
-                  className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full"
-                  style={{
-                    fontFamily: "monospace",
-                    backgroundColor: "#fdf6e8",
-                    color: "#b8860b",
-                  }}
-                >
-                  {pendingOffset}
-                </span>
-              )}
-            </button>
-          ))}
+                {t.key === "offset" && pendingOffset > 0 && badgeCount(pendingOffset)}
+              </button>
+            );
+          })}
         </div>
       </div>
 
@@ -459,10 +433,7 @@ export default function TimeAndLeave() {
         {activeTab === "balances" && <LeaveBalancesTab />}
 
         {activeTab === "otut" && (
-          <OTUTTab
-            otRecords={otRecords}
-            onApproveOT={approveOT}
-          />
+          <OTUTTab otRecords={otRecords} onApproveOT={approveOT} />
         )}
 
         {activeTab === "offset" && (

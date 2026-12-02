@@ -5,7 +5,7 @@ export default function AppLayout({ children }) {
   return (
     <div
       className="flex h-screen text-black"
-      style={{ fontFamily: "'Georgia', serif", backgroundColor: "#f8f7f3" }}
+      style={{ fontFamily: "'Georgia', serif", backgroundColor: "#181b34" }}
     >
       <Header />
 

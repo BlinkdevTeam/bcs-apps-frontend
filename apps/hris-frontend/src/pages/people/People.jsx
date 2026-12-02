@@ -13,6 +13,30 @@ import { getDepartments } from "../../services/departmentService";
 
 const CURRENT_USER_ROLE = "super_admin";
 
+// ── monday.com-style dark palette (matches Dashboard, Sidebar, Directory) ──
+const T = {
+  surface: "#292F4C",
+  border: "#3B4268",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  primary: "#579BFC",
+  primaryBtn: "#0073EA",
+};
+
+const FONT = "Figtree, Poppins, system-ui, sans-serif";
+
+const secondaryBtn = {
+  backgroundColor: T.surface,
+  color: T.text,
+  border: `1px solid ${T.border}`,
+};
+
+const primaryBtn = {
+  backgroundColor: T.primaryBtn,
+  color: "#fff",
+  border: "none",
+};
+
 export default function People({
   onUpdateEmployee,
   basicPaySets,
@@ -35,7 +59,7 @@ export default function People({
 
   const [showCreateUser, setShowCreateUser] = useState(false);
 
-  const [customRoles,  setCustomRoles]= useState([]);
+  const [customRoles, setCustomRoles] = useState([]);
   const [showCreateRole, setShowCreateRole] = useState(false);
 
   const mappedUsers = employees.map((emp) => ({
@@ -71,7 +95,7 @@ export default function People({
         setEmployees([]);
         setDepartments([]);
       } finally {
-       setLoading(false);
+        setLoading(false);
       }
     };
     fetchData();
@@ -102,18 +126,18 @@ export default function People({
   };
 
   function handleSaveRole(role) {
-    setCustomRoles(p => [...p, role]);
+    setCustomRoles((p) => [...p, role]);
     setShowCreateRole(false);
   }
 
   return (
-    <>
+    <div style={{ fontFamily: FONT }}>
       {/* Header */}
-      <div className="px-8 pt-8 shrink-0 ">
+      <div className="px-8 pt-8 shrink-0">
         <div className="flex items-center justify-between pb-4">
           <div>
             <h1
-              className="text-3xl font-normal text-black"
+              className="text-3xl font-semibold text-white"
               style={{ letterSpacing: "-0.02em" }}
             >
               {peopleView === "department"
@@ -127,24 +151,19 @@ export default function People({
           </div>
 
           {/* Dynamic Actions */}
-          <div className="flex gap-4">
+          <div className="flex gap-3">
             {peopleView === "directory" && (
               <>
                 <button
-                  className="px-4 py-2 rounded text-sm flex items-center gap-2 hover:opacity-70"
-                  style={{
-                    fontFamily: "system-ui,sans-serif",
-                    backgroundColor: "#f5f5f5",
-                    color: "#555",
-                    border: "1px solid #e0e0e0",
-                  }}
+                  className="px-4 py-2 rounded text-sm flex items-center gap-2 cursor-pointer transition hover:brightness-125"
+                  style={secondaryBtn}
                 >
                   ⬇ Export CSV
                 </button>
                 <button
                   onClick={() => setShowAdd(true)}
-                  className="px-4 py-2 rounded text-sm font-medium bg-black text-white flex items-center gap-2 hover:opacity-80 cursor-pointer"
-                  style={{ fontFamily: "system-ui,sans-serif" }}
+                  className="px-4 py-2 rounded text-sm font-medium flex items-center gap-2 cursor-pointer transition hover:brightness-110"
+                  style={primaryBtn}
                 >
                   ＋ Add Employee
                 </button>
@@ -154,23 +173,21 @@ export default function People({
             {peopleView === "department" && (
               <button
                 onClick={() => setShowCreateDept(true)}
-                className="px-4 py-2 rounded text-sm font-medium bg-black text-white flex cursor-pointer items-center gap-2 hover:opacity-80"
-                style={{ fontFamily: "system-ui,sans-serif" }}
+                className="px-4 py-2 rounded text-sm font-medium flex items-center gap-2 cursor-pointer transition hover:brightness-110"
+                style={primaryBtn}
               >
                 ＋ New Department
               </button>
             )}
-            {peopleView === "user" && (
-              <>
-                {/* Create Role button — Super Admin only */}
-            {CURRENT_USER_ROLE === "super_admin" && (
-              <button onClick={() => setShowCreateRole(true)}
-                className="px-4 py-2 rounded text-sm font-medium hover:opacity-80 flex items-center gap-2"
-                style={{fontFamily:"system-ui,sans-serif", backgroundColor:"#f5f5f5", color:"#555", border:"1px solid #e0e0e0"}}>
+
+            {peopleView === "user" && CURRENT_USER_ROLE === "super_admin" && (
+              <button
+                onClick={() => setShowCreateRole(true)}
+                className="px-4 py-2 rounded text-sm font-medium flex items-center gap-2 cursor-pointer transition hover:brightness-125"
+                style={secondaryBtn}
+              >
                 🛡 Create Role
               </button>
-            )}
-              </>
             )}
           </div>
         </div>
@@ -178,29 +195,34 @@ export default function People({
 
       {/* Tabs */}
       <div
-        className="flex gap-4 px-8 "
-        style={{ borderBottom: "1px solid #e5e5e5" }}
+        className="flex gap-2 px-8"
+        style={{ borderBottom: `1px solid ${T.border}` }}
       >
         {[
           ["directory", "Directory"],
           ["user", "Users"],
           ["department", "Department"],
           // ["config", "Compensation Config"],
-        ].map(([key, label]) => (
-          <button
-            key={key}
-            onClick={() => setPeopleView(key)}
-            className="px-4 py-2 text-sm transition-all cursor-pointer"
-            style={{
-              fontFamily: "system-ui,sans-serif",
-              color: peopleView === key ? "#000" : "#888",
-              borderBottom:
-                peopleView === key ? "2px solid #000" : "2px solid transparent",
-            }}
-          >
-            {label}
-          </button>
-        ))}
+        ].map(([key, label]) => {
+          const active = peopleView === key;
+          return (
+            <button
+              key={key}
+              onClick={() => setPeopleView(key)}
+              className="px-4 py-2.5 text-sm transition-all cursor-pointer hover:text-white"
+              style={{
+                color: active ? "#fff" : T.textMuted,
+                fontWeight: active ? 500 : 400,
+                borderBottom: active
+                  ? `2px solid ${T.primary}`
+                  : "2px solid transparent",
+                marginBottom: -1,
+              }}
+            >
+              {label}
+            </button>
+          );
+        })}
       </div>
 
       {/* Content */}
@@ -231,7 +253,7 @@ export default function People({
       )}
 
       {peopleView === "department" && (
-        <div className="p-8 ">
+        <div className="p-8">
           <DepartmentsTab
             employees={employees.map((e) => ({
               ...e,
@@ -243,20 +265,6 @@ export default function People({
           />
         </div>
       )}
-
-      {/* {peopleView === "config" && (
-        <Directory
-          employees={employees}
-          peopleView="config"
-          onSwitchView={setPeopleView}
-          basicPaySets={basicPaySets}
-          contributionSets={contributionSets}
-          benefitsSets={benefitsSets}
-          onUpdateBasicPay={onUpdateBasicPay}
-          onUpdateContributions={onUpdateContributions}
-          onUpdateBenefits={onUpdateBenefits}
-        />
-      )} */}
 
       {showCreateRole && (
         <CreateRoleDrawer
@@ -310,6 +318,6 @@ export default function People({
           customRoles={customRoles}
         />
       )}
-    </>
+    </div>
   );
 }

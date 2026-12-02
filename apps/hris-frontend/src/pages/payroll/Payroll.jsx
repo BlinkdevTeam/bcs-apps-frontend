@@ -17,10 +17,20 @@ import {
   PAYROLL_RUNS,
 } from "../../data/compData";
 
-// ── SHARED DATA ───────────────────────────────────────────────────────────────
-// empType: "Regular" | "Contractual" | "Part-time" | "Custom"
-// taxExempt: false | "Minimum Wage" | "DOLE Exemption" | "Treaty Exempt" | "Other"
-// deductOverrides: per-deduction on/off flags for Custom type
+// ── monday.com-style dark palette (matches the rest of the app) ──
+const T = {
+  bg: "#181B34",
+  surface: "#292F4C",
+  surfaceHover: "#30385A",
+  border: "#3B4268",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  primary: "#579BFC",
+  primaryBtn: "#0073EA",
+  green: "#00C875",
+};
+
+const FONT = "Figtree, Poppins, system-ui, sans-serif";
 
 // ── PAYROLL PAGE ──────────────────────────────────────────────────────────────
 export default function Payroll() {
@@ -59,24 +69,22 @@ export default function Payroll() {
 
   return (
     <div
-      className="min-h-screen text-white flex flex-col"
-      style={{ fontFamily: "'Georgia',serif", backgroundColor: "#000" }}
+      className="min-h-screen flex flex-col"
+      style={{ fontFamily: FONT, backgroundColor: T.bg, color: T.text }}
     >
-      {/* <TopNav active={activeNav} setActive={setActiveNav}/> */}
-
       <div className="flex-1 overflow-hidden flex flex-col">
         {/* Page header */}
         <div className="px-8 pt-8 pb-0 shrink-0">
           <div className="flex items-end justify-between mb-6">
             <div>
               <p
-                className="text-gray-600 text-xs uppercase tracking-widest mb-1"
-                style={{ fontFamily: "system-ui,sans-serif" }}
+                className="text-xs uppercase tracking-widest mb-1"
+                style={{ color: T.textMuted }}
               >
                 Payroll
               </p>
               <h1
-                className="text-3xl font-normal"
+                className="text-3xl font-semibold text-white"
                 style={{ letterSpacing: "-0.02em" }}
               >
                 Payroll Management
@@ -85,16 +93,19 @@ export default function Payroll() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowSettings(true)}
-                className="w-10 h-10 rounded flex items-center justify-center hover:opacity-80 transition-opacity"
-                style={{ backgroundColor: "#111", border: "1px solid #2a2a2a" }}
+                className="w-10 h-10 rounded flex items-center justify-center cursor-pointer transition hover:brightness-125"
+                style={{
+                  backgroundColor: T.surface,
+                  border: `1px solid ${T.border}`,
+                }}
                 title="Payroll Settings"
               >
                 ⚙️
               </button>
               <button
                 onClick={() => setShowRunModal(true)}
-                className="px-5 py-2.5 rounded text-sm font-medium bg-white text-black hover:opacity-80 flex items-center gap-2"
-                style={{ fontFamily: "system-ui,sans-serif" }}
+                className="px-5 py-2.5 rounded text-sm font-medium text-white flex items-center gap-2 cursor-pointer transition hover:brightness-110"
+                style={{ backgroundColor: T.primaryBtn }}
               >
                 ▶ Run Payroll
               </button>
@@ -120,26 +131,32 @@ export default function Payroll() {
                 label: "Next Pay Date",
                 value: nextRun?.payDate || "—",
                 sub: nextRun?.period || "",
-                color: "#5a9af0",
+                color: T.primary,
               },
               {
                 label: "Last Run",
                 value: fmt(lastRun?.total || 0),
                 sub: lastRun?.period || "",
-                color: "#5af07a",
+                color: T.green,
               },
             ].map(({ label, value, sub, color }) => (
               <div
                 key={label}
-                className="rounded-lg p-5"
+                className="rounded-lg p-5 transition-colors"
                 style={{
-                  backgroundColor: "#0d0d0d",
-                  border: "1px solid #1e1e1e",
+                  backgroundColor: T.surface,
+                  border: `1px solid ${T.border}`,
                 }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor = T.surfaceHover)
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = T.surface)
+                }
               >
                 <p
-                  className="text-xs uppercase tracking-widest text-gray-600 mb-2"
-                  style={{ fontFamily: "system-ui,sans-serif" }}
+                  className="text-xs uppercase tracking-widest mb-2"
+                  style={{ color: T.textMuted }}
                 >
                   {label}
                 </p>
@@ -149,10 +166,7 @@ export default function Payroll() {
                 >
                   {value}
                 </p>
-                <p
-                  className="text-xs text-gray-600"
-                  style={{ fontFamily: "system-ui,sans-serif" }}
-                >
+                <p className="text-xs" style={{ color: T.textMuted }}>
                   {sub}
                 </p>
               </div>
@@ -160,24 +174,30 @@ export default function Payroll() {
           </div>
 
           {/* Tabs */}
-          <div className="flex gap-1">
-            {TABS.map((t) => (
-              <button
-                key={t.key}
-                onClick={() => setActiveTab(t.key)}
-                className="px-4 py-2 text-sm transition-all"
-                style={{
-                  fontFamily: "system-ui,sans-serif",
-                  color: activeTab === t.key ? "#fff" : "#555",
-                  borderBottom:
-                    activeTab === t.key
-                      ? "2px solid #fff"
+          <div
+            className="flex gap-2"
+            style={{ borderBottom: `1px solid ${T.border}` }}
+          >
+            {TABS.map((t) => {
+              const active = activeTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  onClick={() => setActiveTab(t.key)}
+                  className="px-4 py-2.5 text-sm transition-all cursor-pointer hover:text-white"
+                  style={{
+                    color: active ? "#fff" : T.textMuted,
+                    fontWeight: active ? 500 : 400,
+                    borderBottom: active
+                      ? `2px solid ${T.primary}`
                       : "2px solid transparent",
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
+                    marginBottom: -1,
+                  }}
+                >
+                  {t.label}
+                </button>
+              );
+            })}
           </div>
         </div>
 

@@ -4,21 +4,55 @@ import { getDepartments } from "../../../services/departmentService";
 
 import DirectorySkeletonRows from "./DirectorySkeletonRows";
 
-// import { EMPLOYEES } from "../../../data/compData";
+// ── monday.com-style dark palette (matches Dashboard + Sidebar) ──
+const T = {
+  surface: "#292F4C",
+  surfaceHover: "#30385A",
+  header: "#242945",
+  border: "#3B4268",
+  rowBorder: "#343B5F",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  textFaint: "#676879",
+  primary: "#579BFC",
+  skeleton: "#323A5E",
+};
 
 const STATUSES = ["All", "Active", "On Leave", "Inactive"];
+
+// monday-style avatar colors
+const AV = [
+  "#579BFC",
+  "#00C875",
+  "#A25DDC",
+  "#FDAB3D",
+  "#FB275D",
+  "#037F4C",
+  "#CAB641",
+  "#FF7575",
+  "#66CCFF",
+  "#7F5347",
+  "#FF158A",
+  "#9CD326",
+];
+
+function gc(id) {
+  const key = String(id ?? 0);
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash + key.charCodeAt(i)) % 9973;
+  return { bg: AV[hash % AV.length], fg: "#fff" };
+}
 
 function Avatar({ emp, size = 36 }) {
   const { bg, fg } = gc(emp.id);
   return (
     <div
-      className="rounded-full flex items-center justify-center font-bold shrink-0"
+      className="rounded-full flex items-center justify-center font-semibold shrink-0"
       style={{
         width: size,
         height: size,
         backgroundColor: bg,
         color: fg,
-        fontFamily: "system-ui,sans-serif",
         fontSize: size < 32 ? 11 : size < 56 ? 13 : 20,
       }}
     >
@@ -27,43 +61,17 @@ function Avatar({ emp, size = 36 }) {
   );
 }
 
-const SS = {
-  Active: { bg: "#0f1f0f", color: "#5af07a" },
-  "On Leave": { bg: "#1f1a0f", color: "#f0c85a" },
-  Inactive: { bg: "#1f0f0f", color: "#f05a5a" },
+const fieldStyle = {
+  backgroundColor: T.surface,
+  border: `1px solid ${T.border}`,
+  color: T.text,
+  colorScheme: "dark", // dark dropdown menus
 };
-
-const AV = [
-  "#ffffff",
-  "#cccccc",
-  "#999999",
-  "#777777",
-  "#555555",
-  "#444444",
-  "#ffffff",
-  "#bbbbbb",
-  "#888888",
-  "#666666",
-  "#aaaaaa",
-  "#333333",
-];
-
-function gc(id) {
-  const safeId = id ?? 0; // fallback to 0 if undefined
-  const bg = AV[safeId % AV.length] ?? "#333"; // fallback color
-  const fg = ["#fff", "#ddd", "#eee", "#ccc", "#bbb"].some((x) =>
-    bg.startsWith(x.slice(0, 4)),
-  )
-    ? "#000"
-    : "#fff";
-  return { bg, fg };
-}
 
 export default function Directory({
   employees,
   loading = false,
   onViewProfile,
-  // onEditEmployee,
   peopleView,
   onSwitchView,
   basicPaySets,
@@ -108,22 +116,22 @@ export default function Directory({
   }, [departments]);
 
   // Filter employees based on search and filters
-const filtered = useMemo(
-  () =>
-    employees.filter((e) => {
-      const q = search.toLowerCase();
-      const deptName = deptMap[e.department_id];
-      return (
-        (!q ||
-          e.name?.toLowerCase().includes(q) ||
-          e.role_title?.toLowerCase().includes(q) ||
-          deptName?.toLowerCase().includes(q)) &&
-        (deptFilter === "All" || deptName === deptFilter) &&
-        (statusFilter === "All" || e.status === statusFilter)
-      );
-    }),
-  [employees, search, deptFilter, statusFilter, deptMap],
-);
+  const filtered = useMemo(
+    () =>
+      employees.filter((e) => {
+        const q = search.toLowerCase();
+        const deptName = deptMap[e.department_id];
+        return (
+          (!q ||
+            e.name?.toLowerCase().includes(q) ||
+            e.role_title?.toLowerCase().includes(q) ||
+            deptName?.toLowerCase().includes(q)) &&
+          (deptFilter === "All" || deptName === deptFilter) &&
+          (statusFilter === "All" || e.status === statusFilter)
+        );
+      }),
+    [employees, search, deptFilter, statusFilter, deptMap],
+  );
 
   if (peopleView === "config") {
     return (
@@ -140,12 +148,18 @@ const filtered = useMemo(
   }
 
   return (
-    <div className="flex flex-1 overflow-hidden">
+    <div
+      className="flex flex-1 overflow-hidden"
+      style={{ fontFamily: "Figtree, Poppins, system-ui, sans-serif" }}
+    >
       <div className="flex-1 flex flex-col overflow-hidden">
         <div className="px-8 pt-8 pb-4 shrink-0">
           <div className="flex items-center gap-3">
             <div className="relative flex-1 max-w-xs">
-              <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+              <span
+                className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
+                style={{ color: T.textFaint }}
+              >
                 <svg
                   xmlns="http://www.w3.org/2000/svg"
                   viewBox="0 0 24 24"
@@ -165,7 +179,8 @@ const filtered = useMemo(
               <input
                 disabled={isLoading}
                 type="text"
-                className="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 shadow-sm outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-300 focus:border-[#e3e3e3] focus:ring-2 focus:ring-[#dadada]/10"
+                className="w-full rounded-lg py-2.5 pl-10 pr-4 text-sm outline-none transition-all duration-200 placeholder:text-[#676879] focus:border-[#579BFC]! focus:ring-2 focus:ring-[#579BFC]/20 disabled:opacity-60"
+                style={fieldStyle}
                 placeholder="Search..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
@@ -173,37 +188,40 @@ const filtered = useMemo(
             </div>
 
             <select
-              className="px-3 py-2 rounded text-sm text-gray-700 outline-none cursor-pointer"
-              style={{
-                fontFamily: "system-ui,sans-serif",
-                backgroundColor: "#fff",
-                border: "1px solid #e5e7eb",
-              }}
-              value={deptFilter} onChange={(e) => setDeptFilter(e.target.value)}>
+              className="px-3 py-2.5 rounded-lg text-sm outline-none cursor-pointer focus:border-[#579BFC]!"
+              style={fieldStyle}
+              value={deptFilter}
+              onChange={(e) => setDeptFilter(e.target.value)}
+            >
               <option value="All">All Departments</option>
               {departments.map((d) => (
-                <option key={d.id} value={d.name}>{d.name}</option>
+                <option key={d.id} value={d.name}>
+                  {d.name}
+                </option>
               ))}
             </select>
 
             <select
-              className="px-3 py-2 rounded text-sm text-gray-700 outline-none cursor-pointer"
-              style={{
-                fontFamily: "system-ui,sans-serif",
-                backgroundColor: "#fff",
-                border: "1px solid #e5e7eb",
-              }}
-              value={statusFilter} onChange={(e) => setStatusFilter(e.target.value)}>
+              className="px-3 py-2.5 rounded-lg text-sm outline-none cursor-pointer focus:border-[#579BFC]!"
+              style={fieldStyle}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+            >
               {STATUSES.map((s) => (
-                <option key={s} value={s}>{s === "All" ? "All Statuses" : s}</option>
+                <option key={s} value={s}>
+                  {s === "All" ? "All Statuses" : s}
+                </option>
               ))}
             </select>
 
             <div className="flex-1" />
 
-            <span className="text-gray-400 text-sm">
+            <span className="text-sm" style={{ color: T.textMuted }}>
               {isLoading ? (
-                <span className="inline-block h-3.5 w-14 rounded bg-gray-200 animate-pulse align-middle" />
+                <span
+                  className="inline-block h-3.5 w-14 rounded animate-pulse align-middle"
+                  style={{ backgroundColor: T.skeleton }}
+                />
               ) : (
                 `${filtered.length} of ${employees.length}`
               )}
@@ -212,18 +230,25 @@ const filtered = useMemo(
         </div>
 
         <div className="flex-1 overflow-auto px-8 pb-8">
-          <div className="overflow-hidden rounded-xl border border-gray-200 bg-white">
+          <div
+            className="overflow-hidden rounded-xl"
+            style={{
+              backgroundColor: T.surface,
+              border: `1px solid ${T.border}`,
+            }}
+          >
             <table
               className="w-full text-sm border-collapse"
               aria-busy={isLoading}
             >
-              <thead className="bg-gray-50/80">
-                <tr className="border-b border-gray-200">
+              <thead style={{ backgroundColor: T.header }}>
+                <tr style={{ borderBottom: `1px solid ${T.border}` }}>
                   {["Employee", "Department", "Job Title"].map((h) => (
                     <th
                       key={h}
-                      className="px-5 py-3 text-left font-medium text-gray-500"
+                      className="px-5 py-3 text-left font-medium"
                       style={{
+                        color: T.textMuted,
                         fontSize: 11,
                         textTransform: "uppercase",
                         letterSpacing: "0.08em",
@@ -243,7 +268,13 @@ const filtered = useMemo(
                   <tr>
                     <td colSpan={4} className="py-20 text-center">
                       <div className="mx-auto flex max-w-sm flex-col items-center">
-                        <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-gray-100 text-gray-400">
+                        <div
+                          className="mb-4 flex h-11 w-11 items-center justify-center rounded-full"
+                          style={{
+                            backgroundColor: T.header,
+                            color: T.textMuted,
+                          }}
+                        >
                           <svg
                             viewBox="0 0 24 24"
                             fill="none"
@@ -259,11 +290,14 @@ const filtered = useMemo(
                           </svg>
                         </div>
 
-                        <p className="text-sm font-medium text-gray-800">
+                        <p
+                          className="text-sm font-medium"
+                          style={{ color: T.text }}
+                        >
                           No employees found
                         </p>
 
-                        <p className="mt-1 text-xs text-gray-400">
+                        <p className="mt-1 text-xs" style={{ color: T.textMuted }}>
                           Try adjusting your search or filters.
                         </p>
                       </div>
@@ -271,61 +305,77 @@ const filtered = useMemo(
                   </tr>
                 ) : (
                   [...filtered]
-                  .sort((a, b) =>
-                    `${a.first_name} ${a.last_name}`.localeCompare(
-                      `${b.first_name} ${b.last_name}`
+                    .sort((a, b) =>
+                      `${a.first_name} ${a.last_name}`.localeCompare(
+                        `${b.first_name} ${b.last_name}`,
+                      ),
                     )
-                  )
-                  .map((emp) => (
-                    <tr
-                      key={emp.id}
-                      className="group cursor-pointer border-b border-gray-100 bg-white transition-colors duration-150 last:border-b-0 hover:bg-gray-50/80"
-                      onClick={() => onViewProfile(emp)}
-                    >
-                      <td className="px-5 py-4">
-                        <div className="flex items-center gap-3.5">
-                          <div className="shrink-0">
-                            <Avatar emp={emp} size={38} />
+                    .map((emp) => (
+                      <tr
+                        key={emp.id}
+                        className="group cursor-pointer transition-colors duration-150 hover:bg-[#30385A]"
+                        style={{ borderBottom: `1px solid ${T.rowBorder}` }}
+                        onClick={() => onViewProfile(emp)}
+                      >
+                        <td className="px-5 py-4">
+                          <div className="flex items-center gap-3.5">
+                            <div className="shrink-0">
+                              <Avatar emp={emp} size={38} />
+                            </div>
+                            <div className="min-w-0">
+                              <p
+                                className="truncate font-medium"
+                                style={{ color: "#fff" }}
+                              >
+                                {emp.first_name} {emp.last_name}
+                              </p>
+                              <p
+                                className="mt-0.5 truncate text-xs"
+                                style={{ color: T.textMuted }}
+                              >
+                                {emp.email}
+                              </p>
+                            </div>
                           </div>
-                          <div className="min-w-0">
-                            <p className="truncate font-medium text-gray-900">
-                              {emp.first_name} {emp.last_name}
-                            </p>
-                            <p className="mt-0.5 truncate text-xs text-gray-500">
-                              {emp.email}
-                            </p>
-                          </div>
-                        </div>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className="inline-flex items-center rounded-md bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-600">
-                          {deptMap[emp.department_id] || "—"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4">
-                        <span className="text-sm text-gray-700">
-                          {emp.role_title || "—"}
-                        </span>
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <span className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-gray-300 transition-all duration-150 group-hover:bg-gray-100 group-hover:text-gray-600">
-                          <svg
-                            viewBox="0 0 20 20"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="1.6"
-                            className="h-4 w-4"
+                        </td>
+                        <td className="px-5 py-4">
+                          <span
+                            className="inline-flex items-center rounded-md px-2.5 py-1 text-xs font-medium"
+                            style={{
+                              backgroundColor: "rgba(87,155,252,0.15)",
+                              color: T.primary,
+                            }}
                           >
-                            <path
-                              strokeLinecap="round"
-                              strokeLinejoin="round"
-                              d="m7.5 4 5 6-5 6"
-                            />
-                          </svg>
-                        </span>
-                      </td>
-                    </tr>
-                  ))
+                            {deptMap[emp.department_id] || "—"}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4">
+                          <span className="text-sm" style={{ color: T.text }}>
+                            {emp.role_title || "—"}
+                          </span>
+                        </td>
+                        <td className="px-5 py-4 text-right">
+                          <span
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-lg transition-all duration-150 group-hover:bg-[#3B4268] group-hover:text-white"
+                            style={{ color: T.textFaint }}
+                          >
+                            <svg
+                              viewBox="0 0 20 20"
+                              fill="none"
+                              stroke="currentColor"
+                              strokeWidth="1.6"
+                              className="h-4 w-4"
+                            >
+                              <path
+                                strokeLinecap="round"
+                                strokeLinejoin="round"
+                                d="m7.5 4 5 6-5 6"
+                              />
+                            </svg>
+                          </span>
+                        </td>
+                      </tr>
+                    ))
                 )}
               </tbody>
             </table>

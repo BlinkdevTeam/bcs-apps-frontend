@@ -1,21 +1,94 @@
 import { useState, useMemo } from "react";
 import TimeCorrectionModal from "./TimeCorrectionModal";
 
-import {
-  DEPTS,
-  ATTENDANCE_STYLE,
-  breakFlags,
-  breakMinutes,
-  breakDurLabel,
-  Avatar,
-} from "../../../data/compData";
+import { breakFlags, breakMinutes, breakDurLabel } from "../../../data/compData";
 
-export default function AttendanceTab({ attendance, employees, onCorrect }) {
+// ── monday.com-style dark palette (matches the rest of the app) ──
+const T = {
+  surface: "#292F4C",
+  surfaceHover: "#30385A",
+  header: "#242945",
+  border: "#3B4268",
+  rowBorder: "#343B5F",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  textFaint: "#676879",
+  primary: "#579BFC",
+  green: "#00C875",
+  amber: "#FDAB3D",
+  red: "#FB275D",
+  purple: "#A25DDC",
+  skeleton: "#323A5E",
+};
+
+const FONT = "Figtree, Poppins, system-ui, sans-serif";
+
+// Status pills (tinted bg + solid text + dot)
+const STATUS = {
+  Present: { bg: "rgba(0,200,117,0.15)", color: T.green },
+  Remote: { bg: "rgba(87,155,252,0.15)", color: T.primary },
+  Late: { bg: "rgba(253,171,61,0.15)", color: T.amber },
+  Absent: { bg: "rgba(251,39,93,0.15)", color: T.red },
+  "On Leave": { bg: "rgba(162,93,220,0.15)", color: T.purple },
+};
+
+// monday-style avatar colors
+const AV = [
+  "#579BFC", "#00C875", "#A25DDC", "#FDAB3D", "#FB275D", "#037F4C",
+  "#CAB641", "#FF7575", "#66CCFF", "#7F5347", "#FF158A", "#9CD326",
+];
+
+function Avatar({ emp, size = 28 }) {
+  const key = String(emp?.id ?? 0);
+  let hash = 0;
+  for (let i = 0; i < key.length; i++) hash = (hash + key.charCodeAt(i)) % 9973;
+  const initials =
+    emp?.avatar_initials ||
+    emp?.avatar ||
+    emp?.name?.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() ||
+    "?";
+  return (
+    <div
+      className="rounded-full flex items-center justify-center font-semibold shrink-0"
+      style={{
+        width: size,
+        height: size,
+        backgroundColor: AV[hash % AV.length],
+        color: "#fff",
+        fontSize: 11,
+      }}
+    >
+      {initials}
+    </div>
+  );
+}
+
+const fieldStyle = {
+  backgroundColor: T.surface,
+  border: `1px solid ${T.border}`,
+  color: T.text,
+  colorScheme: "dark", // dark native dropdown menus
+};
+
+const STATUS_OPTIONS = ["All", "Present", "Remote", "Late", "Absent", "On Leave"];
+
+export default function AttendanceTab({
+  attendance,
+  employees,
+  loading = false,
+  onCorrect,
+}) {
   const [search, setSearch] = useState("");
   const [deptFilter, setDeptFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
   const [breakFilter, setBreakFilter] = useState("All"); // "All" | "Flagged"
   const [correcting, setCorrecting] = useState(null);
+
+  // Departments come from the actual employees instead of a hardcoded list
+  const depts = useMemo(
+    () => ["All", ...new Set(employees.map((e) => e.dept).filter(Boolean))],
+    [employees],
+  );
 
   const filtered = useMemo(() => {
     return employees.filter((emp) => {
@@ -39,19 +112,19 @@ export default function AttendanceTab({ attendance, employees, onCorrect }) {
 
   return (
     <>
-      <div className="space-y-5">
+      <div className="space-y-5" style={{ fontFamily: FONT, color: T.text }}>
         {/* Break flags banner */}
         {flaggedCount > 0 && (
           <div
             className="rounded-lg px-5 py-3 flex items-center justify-between"
-            style={{ backgroundColor: "#fdf3e8", border: "1px solid #f0d5a8" }}
+            style={{
+              backgroundColor: "rgba(253,171,61,0.1)",
+              border: "1px solid rgba(253,171,61,0.35)",
+            }}
           >
             <div className="flex items-center gap-3">
-              <span style={{ color: "#b8860b" }}>⚠</span>
-              <p
-                className="text-sm"
-                style={{ fontFamily: "system-ui,sans-serif", color: "#8a6414" }}
-              >
+              <span style={{ color: T.amber }}>⚠</span>
+              <p className="text-sm" style={{ color: T.amber }}>
                 {flaggedCount} employee{flaggedCount > 1 ? "s" : ""} with break
                 violations pending review
               </p>
@@ -60,12 +133,12 @@ export default function AttendanceTab({ attendance, employees, onCorrect }) {
               onClick={() =>
                 setBreakFilter((f) => (f === "Flagged" ? "All" : "Flagged"))
               }
-              className="text-xs px-3 py-1.5 rounded hover:opacity-80 transition-all"
+              className="text-xs px-3 py-1.5 rounded cursor-pointer transition hover:brightness-110"
               style={{
-                fontFamily: "system-ui,sans-serif",
-                backgroundColor: breakFilter === "Flagged" ? "#e8b84a" : "#fff",
-                color: breakFilter === "Flagged" ? "#000" : "#b8860b",
-                border: "1px solid #f0d5a8",
+                backgroundColor: breakFilter === "Flagged" ? T.amber : "transparent",
+                color: breakFilter === "Flagged" ? "#1A1A1A" : T.amber,
+                border: "1px solid rgba(253,171,61,0.5)",
+                fontWeight: 500,
               }}
             >
               {breakFilter === "Flagged" ? "Show All" : "Show Flagged"}
@@ -76,71 +149,84 @@ export default function AttendanceTab({ attendance, employees, onCorrect }) {
         {/* Filters */}
         <div className="flex items-center gap-3">
           <div className="relative flex-1 max-w-xs">
-            <span className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 text-sm">
-              🔍
+            <span
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
+              style={{ color: T.textFaint }}
+            >
+              <svg
+                xmlns="http://www.w3.org/2000/svg"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                className="h-4 w-4"
+              >
+                <path
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  d="m21 21-4.35-4.35m2.35-5.65a8 8 0 1 1-16 0 8 8 0 0 1 16 0Z"
+                />
+              </svg>
             </span>
             <input
-              className="w-full pl-9 pr-4 py-2 rounded text-sm text-gray-900 placeholder-gray-400 outline-none"
-              style={{
-                fontFamily: "system-ui,sans-serif",
-                backgroundColor: "#fff",
-                border: "1px solid #e5e7eb",
-              }}
+              className="w-full pl-10 pr-4 py-2.5 rounded-lg text-sm outline-none transition-all placeholder:text-[#676879] focus:border-[#579BFC]! focus:ring-2 focus:ring-[#579BFC]/20"
+              style={fieldStyle}
               placeholder="Search employee…"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
             />
           </div>
           <select
-            className="px-3 py-2 rounded text-sm text-gray-700 outline-none"
-            style={{
-              fontFamily: "system-ui,sans-serif",
-              backgroundColor: "#fff",
-              border: "1px solid #e5e7eb",
-            }}
+            className="px-3 py-2.5 rounded-lg text-sm outline-none cursor-pointer focus:border-[#579BFC]!"
+            style={fieldStyle}
             value={deptFilter}
             onChange={(e) => setDeptFilter(e.target.value)}
           >
-            {DEPTS.map((d) => (
-              <option key={d}>{d === "All" ? "All Departments" : d}</option>
+            {depts.map((d) => (
+              <option key={d} value={d}>
+                {d === "All" ? "All Departments" : d}
+              </option>
             ))}
           </select>
           <select
-            className="px-3 py-2 rounded text-sm text-gray-700 outline-none"
-            style={{
-              fontFamily: "system-ui,sans-serif",
-              backgroundColor: "#fff",
-              border: "1px solid #e5e7eb",
-            }}
+            className="px-3 py-2.5 rounded-lg text-sm outline-none cursor-pointer focus:border-[#579BFC]!"
+            style={fieldStyle}
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
           >
-            {["All", "Present", "Remote", "Late", "Absent", "On Leave"].map(
-              (s) => (
-                <option key={s}>{s === "All" ? "All Statuses" : s}</option>
-              ),
-            )}
+            {STATUS_OPTIONS.map((s) => (
+              <option key={s} value={s}>
+                {s === "All" ? "All Statuses" : s}
+              </option>
+            ))}
           </select>
           <div className="flex-1" />
-          <span
-            className="text-gray-500 text-sm"
-            style={{ fontFamily: "monospace" }}
-          >
-            {filtered.length} of {employees.length}
+          <span className="text-sm" style={{ color: T.textMuted }}>
+            {loading ? (
+              <span
+                className="inline-block h-3.5 w-14 rounded animate-pulse align-middle"
+                style={{ backgroundColor: T.skeleton }}
+              />
+            ) : (
+              `${filtered.length} of ${employees.length}`
+            )}
           </span>
         </div>
 
         {/* Table */}
         <div
-          className="rounded-lg overflow-x-auto"
-          style={{ border: "1px solid #e5e7eb" }}
+          className="rounded-xl overflow-x-auto"
+          style={{
+            backgroundColor: T.surface,
+            border: `1px solid ${T.border}`,
+          }}
         >
-          <table className="w-full text-sm">
+          <table className="w-full text-sm" aria-busy={loading}>
             <thead>
               <tr
                 style={{
-                  backgroundColor: "#fafafa",
-                  borderBottom: "1px solid #e5e7eb",
+                  backgroundColor: T.header,
+                  borderBottom: `1px solid ${T.border}`,
                 }}
               >
                 {[
@@ -157,12 +243,12 @@ export default function AttendanceTab({ attendance, employees, onCorrect }) {
                 ].map((h) => (
                   <th
                     key={h}
-                    className="px-3 py-3 text-left font-normal text-gray-500 whitespace-nowrap"
+                    className="px-3 py-3 text-left font-medium whitespace-nowrap"
                     style={{
-                      fontFamily: "system-ui,sans-serif",
+                      color: T.textMuted,
                       fontSize: 10,
                       textTransform: "uppercase",
-                      letterSpacing: "0.07em",
+                      letterSpacing: "0.08em",
                     }}
                   >
                     {h}
@@ -171,209 +257,211 @@ export default function AttendanceTab({ attendance, employees, onCorrect }) {
               </tr>
             </thead>
             <tbody>
-              {filtered.map((emp, i) => {
-                const a = attendance.find((a) => a.empId === emp.id);
-                const st =
-                  ATTENDANCE_STYLE[a?.status] || ATTENDANCE_STYLE.Absent;
-                const flags = breakFlags(a?.breakOut, a?.breakIn);
-                const dur = breakMinutes(a?.breakOut, a?.breakIn);
-                const hasFlag = flags.length > 0;
-
-                return (
-                  <tr
-                    key={emp.id}
-                    className="group"
-                    style={{
-                      borderBottom:
-                        i < filtered.length - 1 ? "1px solid #f0f0f0" : "none",
-                      backgroundColor: hasFlag ? "#fdf8ee" : "#fff",
-                    }}
-                    onMouseEnter={(e) =>
-                      (e.currentTarget.style.backgroundColor = hasFlag
-                        ? "#fbf1da"
-                        : "#fafafa")
-                    }
-                    onMouseLeave={(e) =>
-                      (e.currentTarget.style.backgroundColor = hasFlag
-                        ? "#fdf8ee"
-                        : "#fff")
-                    }
-                  >
-                    {/* Employee */}
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-2">
-                        <Avatar emp={emp} size={28} />
-                        <div>
-                          <p
-                            className="text-gray-900 text-sm"
-                            style={{ fontFamily: "system-ui,sans-serif" }}
-                          >
-                            {emp.name}
-                          </p>
-                          <p
-                            className="text-gray-500 text-xs"
-                            style={{ fontFamily: "system-ui,sans-serif" }}
-                          >
-                            {emp.role}
-                          </p>
-                        </div>
-                      </div>
-                    </td>
-
-                    {/* Dept */}
-                    <td
-                      className="px-3 py-3 text-gray-500 text-xs"
-                      style={{ fontFamily: "system-ui,sans-serif" }}
-                    >
-                      {emp.dept}
-                    </td>
-
-                    {/* Status */}
-                    <td className="px-3 py-3">
-                      <div className="flex items-center gap-1">
-                        <div
-                          className="w-1.5 h-1.5 rounded-full shrink-0"
-                          style={{ backgroundColor: st.dot }}
-                        />
-                        <span
-                          className="text-xs px-1.5 py-0.5 rounded-full whitespace-nowrap"
-                          style={{
-                            fontFamily: "system-ui,sans-serif",
-                            backgroundColor: st.bg,
-                            color: st.color,
-                          }}
-                        >
-                          {a?.status || "—"}
-                        </span>
-                        {a?.correctedAt && (
-                          <span
-                            className="text-gray-400 text-xs"
-                            title="Corrected"
-                          >
-                            ✎
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Time In */}
-                    <td
-                      className="px-3 py-3 text-gray-700 text-xs whitespace-nowrap"
-                      style={{ fontFamily: "monospace" }}
-                    >
-                      {a?.timeIn || "—"}
-                    </td>
-
-                    {/* Break Out */}
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1">
-                        <span
-                          className="text-xs"
-                          style={{
-                            fontFamily: "monospace",
-                            color: flags.includes("early") ? "#b8860b" : "#999",
-                          }}
-                        >
-                          {a?.breakOut || "—"}
-                        </span>
-                        {flags.includes("early") && (
-                          <span
-                            title="Before 12PM"
-                            style={{ fontSize: 10, color: "#b8860b" }}
-                          >
-                            ⚠
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Break In */}
-                    <td className="px-3 py-3 whitespace-nowrap">
-                      <div className="flex items-center gap-1">
-                        <span
-                          className="text-xs"
-                          style={{
-                            fontFamily: "monospace",
-                            color: flags.includes("exceeded")
-                              ? "#dc2626"
-                              : "#999",
-                          }}
-                        >
-                          {a?.breakIn || "—"}
-                        </span>
-                        {flags.includes("exceeded") && (
-                          <span
-                            title="Exceeded 1hr"
-                            style={{ fontSize: 10, color: "#dc2626" }}
-                          >
-                            ⚠
-                          </span>
-                        )}
-                      </div>
-                    </td>
-
-                    {/* Break Duration */}
-                    <td className="px-3 py-3">
-                      {dur !== null ? (
-                        <span
-                          className="text-xs px-1.5 py-0.5 rounded whitespace-nowrap"
-                          style={{
-                            fontFamily: "monospace",
-                            backgroundColor:
-                              dur > 60
-                                ? "#fdecec"
-                                : dur === 60
-                                  ? "#e9f9ee"
-                                  : "#f5f5f5",
-                            color:
-                              dur > 60
-                                ? "#dc2626"
-                                : dur === 60
-                                  ? "#16a34a"
-                                  : "#666",
-                          }}
-                        >
-                          {breakDurLabel(a?.breakOut, a?.breakIn)}
-                        </span>
-                      ) : (
-                        <span className="text-gray-400 text-xs">—</span>
-                      )}
-                    </td>
-
-                    {/* Time Out */}
-                    <td
-                      className="px-3 py-3 text-gray-500 text-xs whitespace-nowrap"
-                      style={{ fontFamily: "monospace" }}
-                    >
-                      {a?.timeOut || "—"}
-                    </td>
-
-                    {/* Net Hours */}
-                    <td
-                      className="px-3 py-3 text-gray-500 text-xs whitespace-nowrap"
-                      style={{ fontFamily: "monospace" }}
-                    >
-                      {a?.hours ? `${a.hours}h` : "—"}
-                    </td>
-
-                    {/* Actions */}
-                    <td className="px-3 py-3">
-                      <button
-                        onClick={() => setCorrecting({ emp, record: a })}
-                        className="text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap"
-                        style={{
-                          fontFamily: "system-ui,sans-serif",
-                          backgroundColor: "#f5f5f5",
-                          color: "#555",
-                          border: "1px solid #e5e7eb",
-                        }}
-                      >
-                        ✎ Correct
-                      </button>
+              {loading ? (
+                Array.from({ length: 6 }).map((_, i) => (
+                  <tr key={i} style={{ borderBottom: `1px solid ${T.rowBorder}` }}>
+                    <td colSpan={10} className="px-3 py-3.5">
+                      <div
+                        className="h-4 rounded animate-pulse"
+                        style={{ backgroundColor: T.skeleton }}
+                      />
                     </td>
                   </tr>
-                );
-              })}
+                ))
+              ) : filtered.length === 0 ? (
+                <tr>
+                  <td
+                    colSpan={10}
+                    className="px-4 py-12 text-center text-sm"
+                    style={{ color: T.textMuted }}
+                  >
+                    No employees found
+                  </td>
+                </tr>
+              ) : (
+                filtered.map((emp, i) => {
+                  const a = attendance.find((a) => a.empId === emp.id);
+                  const st = STATUS[a?.status] || STATUS.Absent;
+                  const flags = breakFlags(a?.breakOut, a?.breakIn);
+                  const dur = breakMinutes(a?.breakOut, a?.breakIn);
+                  const hasFlag = flags.length > 0;
+
+                  return (
+                    <tr
+                      key={emp.id}
+                      className={`group transition-colors ${
+                        hasFlag
+                          ? "bg-[rgba(253,171,61,0.07)] hover:bg-[rgba(253,171,61,0.14)]"
+                          : "hover:bg-[#30385A]"
+                      }`}
+                      style={{
+                        borderBottom:
+                          i < filtered.length - 1
+                            ? `1px solid ${T.rowBorder}`
+                            : "none",
+                      }}
+                    >
+                      {/* Employee */}
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-2.5">
+                          <Avatar emp={emp} size={28} />
+                          <div>
+                            <p className="text-sm text-white">{emp.name}</p>
+                            <p className="text-xs" style={{ color: T.textMuted }}>
+                              {emp.role}
+                            </p>
+                          </div>
+                        </div>
+                      </td>
+
+                      {/* Dept */}
+                      <td className="px-3 py-3 text-xs" style={{ color: T.textMuted }}>
+                        {emp.dept}
+                      </td>
+
+                      {/* Status */}
+                      <td className="px-3 py-3">
+                        <div className="flex items-center gap-1.5">
+                          <span
+                            className="text-xs px-2 py-0.5 rounded-full whitespace-nowrap inline-flex items-center gap-1.5"
+                            style={{ backgroundColor: st.bg, color: st.color }}
+                          >
+                            <span
+                              className="w-1.5 h-1.5 rounded-full shrink-0"
+                              style={{ backgroundColor: st.color }}
+                            />
+                            {a?.status || "—"}
+                          </span>
+                          {a?.correctedAt && (
+                            <span
+                              className="text-xs"
+                              style={{ color: T.textFaint }}
+                              title="Corrected"
+                            >
+                              ✎
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Time In */}
+                      <td
+                        className="px-3 py-3 text-xs whitespace-nowrap"
+                        style={{ color: T.text, fontFamily: "monospace" }}
+                      >
+                        {a?.timeIn || "—"}
+                      </td>
+
+                      {/* Break Out */}
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="text-xs"
+                            style={{
+                              fontFamily: "monospace",
+                              color: flags.includes("early") ? T.amber : T.textMuted,
+                            }}
+                          >
+                            {a?.breakOut || "—"}
+                          </span>
+                          {flags.includes("early") && (
+                            <span
+                              title="Before 12PM"
+                              style={{ fontSize: 10, color: T.amber }}
+                            >
+                              ⚠
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Break In */}
+                      <td className="px-3 py-3 whitespace-nowrap">
+                        <div className="flex items-center gap-1">
+                          <span
+                            className="text-xs"
+                            style={{
+                              fontFamily: "monospace",
+                              color: flags.includes("exceeded") ? T.red : T.textMuted,
+                            }}
+                          >
+                            {a?.breakIn || "—"}
+                          </span>
+                          {flags.includes("exceeded") && (
+                            <span
+                              title="Exceeded 1hr"
+                              style={{ fontSize: 10, color: T.red }}
+                            >
+                              ⚠
+                            </span>
+                          )}
+                        </div>
+                      </td>
+
+                      {/* Break Duration */}
+                      <td className="px-3 py-3">
+                        {dur !== null ? (
+                          <span
+                            className="text-xs px-1.5 py-0.5 rounded whitespace-nowrap"
+                            style={{
+                              fontFamily: "monospace",
+                              backgroundColor:
+                                dur > 60
+                                  ? "rgba(251,39,93,0.15)"
+                                  : dur === 60
+                                    ? "rgba(0,200,117,0.15)"
+                                    : "rgba(150,153,166,0.15)",
+                              color:
+                                dur > 60
+                                  ? T.red
+                                  : dur === 60
+                                    ? T.green
+                                    : T.textMuted,
+                            }}
+                          >
+                            {breakDurLabel(a?.breakOut, a?.breakIn)}
+                          </span>
+                        ) : (
+                          <span className="text-xs" style={{ color: T.textFaint }}>
+                            —
+                          </span>
+                        )}
+                      </td>
+
+                      {/* Time Out */}
+                      <td
+                        className="px-3 py-3 text-xs whitespace-nowrap"
+                        style={{ color: T.textMuted, fontFamily: "monospace" }}
+                      >
+                        {a?.timeOut || "—"}
+                      </td>
+
+                      {/* Net Hours */}
+                      <td
+                        className="px-3 py-3 text-xs whitespace-nowrap"
+                        style={{ color: T.text, fontFamily: "monospace" }}
+                      >
+                        {a?.hours ? `${a.hours}h` : "—"}
+                      </td>
+
+                      {/* Actions */}
+                      <td className="px-3 py-3">
+                        <button
+                          onClick={() => setCorrecting({ emp, record: a })}
+                          className="text-xs px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition cursor-pointer whitespace-nowrap hover:brightness-125"
+                          style={{
+                            backgroundColor: T.header,
+                            color: T.text,
+                            border: `1px solid ${T.border}`,
+                          }}
+                        >
+                          ✎ Correct
+                        </button>
+                      </td>
+                    </tr>
+                  );
+                })
+              )}
             </tbody>
           </table>
         </div>
@@ -383,7 +471,7 @@ export default function AttendanceTab({ attendance, employees, onCorrect }) {
         <TimeCorrectionModal
           emp={correcting.emp}
           record={correcting.record}
-          onClose={() => setCorrecting(false)}
+          onClose={() => setCorrecting(null)}
           onSave={(corrected) => {
             onCorrect(correcting.record?.id, corrected);
             setCorrecting(null);

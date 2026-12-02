@@ -7,7 +7,7 @@ import {
   Wallet,
   CalendarClock,
   Briefcase,
-  BarChart3, // if your lucide version complains, use ChartColumn
+  BarChart3,
   ChevronLeft,
   ChevronRight,
 } from "lucide-react";
@@ -18,6 +18,16 @@ import BCSLogo from "../assets/logos/BCS_LOGOMARK_RED.png";
 
 import AvatarButton from "./components/AvatarButton";
 import DropdownMenu from "./components/DropdownMenu";
+
+// ── monday.com-style dark palette (matches Dashboard) ───────
+const T = {
+  sidebar: "#1F2240",
+  border: "#30324E",
+  hover: "#2B2E50",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  primary: "#579BFC",
+};
 
 const NAV_ITEMS = [
   { label: "Dashboard", path: "/dashboard", icon: LayoutDashboard },
@@ -36,7 +46,6 @@ export default function Header() {
   const containerRef = useRef(null);
   const [open, setOpen] = useState(false);
 
-  // Remember the user's choice across reloads
   const [collapsed, setCollapsed] = useState(
     () => localStorage.getItem(STORAGE_KEY) === "true",
   );
@@ -84,21 +93,25 @@ export default function Header() {
   return (
     <aside
       className={`relative z-10 sticky top-0 h-screen shrink-0 flex flex-col
-        border-r border-slate-200/70 bg-white
-        transition-[width] duration-300 ease-in-out
+        border-r transition-[width] duration-300 ease-in-out
         ${collapsed ? "w-[72px]" : "w-64"}`}
       style={{
-        fontFamily:
-          "'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif",
+        backgroundColor: T.sidebar,
+        borderColor: T.border,
+        fontFamily: "Figtree, Poppins, system-ui, sans-serif",
       }}
     >
-      {/* Collapse / expand toggle, sits on the sidebar edge */}
+      {/* Collapse / expand toggle */}
       <button
         onClick={() => setCollapsed((c) => !c)}
         aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
         className="absolute -right-3 top-6 z-10 flex h-6 w-6 items-center justify-center
-          rounded-full border border-slate-200 bg-white text-slate-500 shadow-sm
-          transition hover:text-slate-900 cursor-pointer"
+          rounded-full border shadow-md transition hover:brightness-125 cursor-pointer"
+        style={{
+          backgroundColor: T.sidebar,
+          borderColor: T.border,
+          color: T.textMuted,
+        }}
       >
         {collapsed ? <ChevronRight size={14} /> : <ChevronLeft size={14} />}
       </button>
@@ -108,9 +121,13 @@ export default function Header() {
         <button
           onClick={() => navigate("/dashboard")}
           aria-label="Go to dashboard"
-          className="flex h-10 w-12 shrink-0 items-center justify-center rounded-xl transition hover:bg-slate-100 cursor-pointer"
+          className="flex h-10 w-12 shrink-0 items-center justify-center rounded-lg transition cursor-pointer hover:bg-[#2B2E50]"
         >
-          <img src={BCSLogo} alt="BCS" className="h-full w-full object-contain p-1" />
+          <img
+            src={BCSLogo}
+            alt="BCS"
+            className="h-full w-full object-contain p-1"
+          />
         </button>
       </div>
 
@@ -122,28 +139,43 @@ export default function Header() {
             to={item.path}
             title={collapsed ? item.label : undefined}
             className={({ isActive }) =>
-              `flex h-10 items-center gap-3 overflow-hidden rounded-xl px-[14px]
-              text-[13px] font-medium tracking-tight transition-colors ${
+              `relative flex h-10 items-center gap-3 overflow-hidden rounded-lg px-[14px]
+              text-[13px] font-medium transition-colors ${
                 isActive
-                  ? "bg-slate-900 text-white shadow-sm"
-                  : "text-slate-500 hover:bg-slate-100 hover:text-slate-900"
+                  ? "bg-[#579BFC]/15 text-[#579BFC]"
+                  : "text-[#9699A6] hover:bg-[#2B2E50] hover:text-white"
               }`
             }
           >
-            <item.icon size={20} strokeWidth={1.8} className="shrink-0" />
-            <span
-              className={`whitespace-nowrap transition-opacity duration-200 ${
-                collapsed ? "opacity-0" : "opacity-100"
-              }`}
-            >
-              {item.label}
-            </span>
+            {({ isActive }) => (
+              <>
+                {/* active indicator bar */}
+                {isActive && (
+                  <span
+                    className="absolute left-0 top-2 bottom-2 w-[3px] rounded-r"
+                    style={{ backgroundColor: T.primary }}
+                  />
+                )}
+                <item.icon size={20} strokeWidth={1.8} className="shrink-0" />
+                <span
+                  className={`whitespace-nowrap transition-opacity duration-200 ${
+                    collapsed ? "opacity-0" : "opacity-100"
+                  }`}
+                >
+                  {item.label}
+                </span>
+              </>
+            )}
           </NavLink>
         ))}
       </nav>
 
       {/* User */}
-      <div className="relative shrink-0 border-t border-slate-200/70 p-3" ref={containerRef}>
+      <div
+        className="relative shrink-0 border-t p-3"
+        style={{ borderColor: T.border }}
+        ref={containerRef}
+      >
         <AvatarButton
           user={currentUser}
           collapsed={collapsed}

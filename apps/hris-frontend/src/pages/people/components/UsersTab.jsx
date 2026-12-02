@@ -9,37 +9,59 @@ import {
   UsersTableSkeletonRows,
 } from "./usersComponents/UsersSkeleton";
 
+// ── monday.com-style dark palette (matches Dashboard, Sidebar, Directory) ──
+const T = {
+  bg: "#181B34",
+  surface: "#292F4C",
+  surfaceHover: "#30385A",
+  header: "#242945",
+  border: "#3B4268",
+  rowBorder: "#343B5F",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  textFaint: "#676879",
+  primary: "#579BFC",
+  green: "#00C875",
+  red: "#FB275D",
+  amber: "#FDAB3D",
+  skeleton: "#323A5E",
+};
+
+const FONT = "Figtree, Poppins, system-ui, sans-serif";
+
+// monday-style avatar colors
 const AV = [
-  "#3a3a3a","#2a2a2a","#1f2a3a","#2a1f3a","#3a1f1f",
-  "#1f3a2a","#2a3a1f","#3a2a1f","#1f1f3a","#2a3a3a",
-  "#3a1f2a","#1f3a3a",
+  "#579BFC", "#00C875", "#A25DDC", "#FDAB3D", "#FB275D", "#037F4C",
+  "#CAB641", "#FF7575", "#66CCFF", "#7F5347", "#FF158A", "#9CD326",
 ];
 
-// Deterministic color from role UUID
+// Role pill colors (tinted background + solid text)
 const ROLE_PALETTE = [
-  { bg: "#1f0a0a", color: "#f05a5a" },
-  { bg: "#0a1f0a", color: "#5af07a" },
-  { bg: "#0a1020", color: "#5a9af0" },
-  { bg: "#1f1a0a", color: "#f0c85a" },
-  { bg: "#0f0a1f", color: "#a05af0" },
-  { bg: "#0a1f1f", color: "#5af0e0" },
-  { bg: "#1f0a1f", color: "#f05ae0" },
+  { bg: "rgba(251,39,93,0.15)", color: "#FB275D" },
+  { bg: "rgba(0,200,117,0.15)", color: "#00C875" },
+  { bg: "rgba(87,155,252,0.15)", color: "#579BFC" },
+  { bg: "rgba(253,171,61,0.15)", color: "#FDAB3D" },
+  { bg: "rgba(162,93,220,0.15)", color: "#A25DDC" },
+  { bg: "rgba(102,204,255,0.15)", color: "#66CCFF" },
+  { bg: "rgba(255,21,138,0.15)", color: "#FF158A" },
 ];
+
+function hashString(str) {
+  return str.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0);
+}
 
 function getRoleColor(roleId) {
-  if (!roleId) return { bg: "#1a1a1a", color: "#555" };
-  const index =
-    roleId.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) %
-    ROLE_PALETTE.length;
-  return ROLE_PALETTE[index];
+  if (!roleId)
+    return { bg: "rgba(150,153,166,0.15)", color: T.textMuted };
+  return ROLE_PALETTE[hashString(roleId) % ROLE_PALETTE.length];
 }
 
 function gc(id) {
   let index = 0;
   if (typeof id === "number") index = id % AV.length;
   else if (typeof id === "string" && id.length > 0)
-    index = id.split("").reduce((acc, c) => acc + c.charCodeAt(0), 0) % AV.length;
-  return { bg: AV[index] ?? "#333", fg: "#fff" };
+    index = hashString(id) % AV.length;
+  return { bg: AV[index] ?? "#579BFC", fg: "#fff" };
 }
 
 function Avatar({ user, size = 36 }) {
@@ -51,11 +73,12 @@ function Avatar({ user, size = 36 }) {
     "?";
   return (
     <div
-      className="rounded-full flex items-center justify-center font-bold shrink-0"
+      className="rounded-full flex items-center justify-center font-semibold shrink-0"
       style={{
-        width: size, height: size,
-        backgroundColor: bg, color: fg,
-        fontFamily: "system-ui,sans-serif",
+        width: size,
+        height: size,
+        backgroundColor: bg,
+        color: fg,
         fontSize: size < 32 ? 11 : size < 56 ? 13 : 20,
       }}
     >
@@ -79,9 +102,9 @@ function mapEmployee(emp) {
     id: emp.id ?? crypto.randomUUID(),
     name: `${emp.first_name ?? ""} ${emp.last_name ?? ""}`.trim() || "Unnamed",
     email: emp.email ?? "—",
-    role_id: emp.effective_role_id ?? emp.role_id ?? null, // resolved role (hris_users || employees)
-    role_name: emp.role_name ?? "",                         // role name from roles table, via backend join
-    job_title: emp.role_title ?? "",                        // employee's actual job title
+    role_id: emp.effective_role_id ?? emp.role_id ?? null,
+    role_name: emp.role_name ?? "",
+    job_title: emp.role_title ?? "",
     dept: emp.department?.name ?? "—",
     status: emp.status ?? "inactive",
     lastLogin: emp.last_login_at
@@ -96,9 +119,28 @@ function mapEmployee(emp) {
   };
 }
 
+// Segmented filter button
+function SegBtn({ active, onClick, children, capitalize }) {
+  return (
+    <button
+      onClick={onClick}
+      className={`px-3 py-1.5 rounded-md text-xs cursor-pointer transition-colors ${
+        capitalize ? "capitalize" : ""
+      } ${active ? "" : "hover:text-white"}`}
+      style={{
+        backgroundColor: active ? T.primary : "transparent",
+        color: active ? "#fff" : T.textMuted,
+        fontWeight: active ? 500 : 400,
+      }}
+    >
+      {children}
+    </button>
+  );
+}
+
 export default function UserManagementPage() {
   const [users, setUsers] = useState([]);
-  const [roles, setRoles] = useState([]);         // ← from DB
+  const [roles, setRoles] = useState([]);
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("All");
   const [statusFilter, setStatusFilter] = useState("All");
@@ -134,7 +176,6 @@ export default function UserManagementPage() {
     return () => { cancelled = true; };
   }, []);
 
-  // Build a lookup map: role_id → role object
   const roleMap = useMemo(() => {
     const map = {};
     roles.forEach((r) => { map[r.id] = r; });
@@ -162,7 +203,6 @@ export default function UserManagementPage() {
     );
   }
 
-  // Stats driven by roles from DB
   const stats = roles.map((r) => ({
     id: r.id,
     name: r.name,
@@ -172,10 +212,13 @@ export default function UserManagementPage() {
   const inactive = users.filter((u) => u?.status === "inactive").length;
 
   return (
-    <div className="flex-1 overflow-hidden flex flex-col">
+    <div
+      className="flex-1 overflow-hidden flex flex-col"
+      style={{ fontFamily: FONT }}
+    >
       {/* Header */}
       <div className="px-8 pt-8 pb-0 shrink-0">
-        {/* Role summary cards — dynamic from DB */}
+        {/* Role summary cards */}
         <div
           className="grid gap-3 mb-6"
           style={{
@@ -187,19 +230,29 @@ export default function UserManagementPage() {
           ) : (
             [
               ...stats.map((s) => ({ label: s.name, value: s.count, color: s.color.color })),
-              { label: "Inactive", value: inactive, color: "#555" },
+              { label: "Inactive", value: inactive, color: T.textMuted },
             ].map((s) => (
               <div
                 key={s.label}
-                className="rounded-lg px-4 py-3"
-                style={{ border: "1px solid #1e1e1e" }}
+                className="rounded-lg px-4 py-3 transition-colors"
+                style={{
+                  backgroundColor: T.surface,
+                  border: `1px solid ${T.border}`,
+                }}
+                onMouseEnter={(e) =>
+                  (e.currentTarget.style.backgroundColor = T.surfaceHover)
+                }
+                onMouseLeave={(e) =>
+                  (e.currentTarget.style.backgroundColor = T.surface)
+                }
               >
-                <p className="text-xs uppercase tracking-widest mb-1.5"
-                  style={{ fontFamily: "system-ui,sans-serif", color: "#444" }}>
+                <p
+                  className="text-xs uppercase tracking-widest mb-1.5"
+                  style={{ color: T.textMuted }}
+                >
                   {s.label}
                 </p>
-                <p className="text-2xl font-light"
-                  style={{ fontFamily: "monospace", color: s.color }}>
+                <p className="text-2xl font-light" style={{ color: s.color }}>
                   {s.value}
                 </p>
               </div>
@@ -212,7 +265,10 @@ export default function UserManagementPage() {
         {/* Filters */}
         <div className="flex items-center gap-3 mb-5">
           <div className="relative flex-1 max-w-xs">
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400">
+            <span
+              className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2"
+              style={{ color: T.textFaint }}
+            >
               <svg
                 xmlns="http://www.w3.org/2000/svg"
                 viewBox="0 0 24 24"
@@ -229,68 +285,72 @@ export default function UserManagementPage() {
               </svg>
             </span>
             <input
-                type="text"
-                className="w-full rounded-lg border border-gray-200 bg-white py-2.5 pl-10 pr-4 text-sm text-gray-900 shadow-sm outline-none transition-all duration-200 placeholder:text-gray-400 hover:border-gray-300 focus:border-[#e3e3e3] focus:ring-2 focus:ring-[#dadada]/10"
-                placeholder="Search..."
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-              />
+              type="text"
+              className="w-full rounded-lg py-2.5 pl-10 pr-4 text-sm outline-none transition-all duration-200 placeholder:text-[#676879] focus:border-[#579BFC]! focus:ring-2 focus:ring-[#579BFC]/20"
+              style={{
+                backgroundColor: T.surface,
+                border: `1px solid ${T.border}`,
+                color: T.text,
+              }}
+              placeholder="Search..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+            />
           </div>
 
-          {/* Role filter — built from DB roles */}
+          {/* Role filter */}
           {loading ? (
             <UsersRoleFilterSkeleton />
           ) : (
-            <div className="flex gap-1 rounded-lg p-0.5" style={{ border: "1px solid #2a2a2a" }}>
-              <button
-                onClick={() => setRoleFilter("All")}
-                className="px-3 py-1.5 rounded text-xs"
-                style={{
-                  fontFamily: "system-ui,sans-serif",
-                  backgroundColor: roleFilter === "All" ? "#fff" : "transparent",
-                  color: roleFilter === "All" ? "#000" : "#555",
-                }}
-              >
+            <div
+              className="flex gap-1 rounded-lg p-0.5"
+              style={{
+                backgroundColor: T.surface,
+                border: `1px solid ${T.border}`,
+              }}
+            >
+              <SegBtn active={roleFilter === "All"} onClick={() => setRoleFilter("All")}>
                 All Roles
-              </button>
+              </SegBtn>
               {roles.map((r) => (
-                <button
+                <SegBtn
                   key={r.id}
+                  active={roleFilter === r.id}
                   onClick={() => setRoleFilter(r.id)}
-                  className="px-3 py-1.5 rounded text-xs"
-                  style={{
-                    fontFamily: "system-ui,sans-serif",
-                    backgroundColor: roleFilter === r.id ? "#fff" : "transparent",
-                    color: roleFilter === r.id ? "#000" : "#555",
-                  }}
                 >
                   {r.name}
-                </button>
+                </SegBtn>
               ))}
             </div>
           )}
 
-          <div className="flex gap-1 rounded-lg p-0.5" style={{ backgroundColor: "#111", border: "1px solid #2a2a2a" }}>
+          {/* Status filter */}
+          <div
+            className="flex gap-1 rounded-lg p-0.5"
+            style={{
+              backgroundColor: T.surface,
+              border: `1px solid ${T.border}`,
+            }}
+          >
             {["All", "active", "inactive"].map((s) => (
-              <button
+              <SegBtn
                 key={s}
+                capitalize
+                active={statusFilter === s}
                 onClick={() => setStatusFilter(s)}
-                className="px-3 py-1.5 rounded text-xs capitalize"
-                style={{
-                  fontFamily: "system-ui,sans-serif",
-                  backgroundColor: statusFilter === s ? "#fff" : "transparent",
-                  color: statusFilter === s ? "#000" : "#555",
-                }}
               >
-                {s === "All" ? "All" : s}
-              </button>
+                {s}
+              </SegBtn>
             ))}
           </div>
 
           <div className="flex-1" />
-          <span className="text-gray-600 text-sm" style={{ fontFamily: "monospace" }}>
+          <span className="text-sm" style={{ color: T.textMuted }}>
             {loading ? (
-              <span className="inline-block h-3.5 w-16 rounded bg-gray-200 animate-pulse align-middle" />
+              <span
+                className="inline-block h-3.5 w-16 rounded animate-pulse align-middle"
+                style={{ backgroundColor: T.skeleton }}
+              />
             ) : (
               `${filtered.length} users`
             )}
@@ -298,63 +358,93 @@ export default function UserManagementPage() {
         </div>
 
         {error && (
-          <div className="mb-4 px-4 py-3 rounded text-sm"
-            style={{ backgroundColor: "#1f0a0a", border: "1px solid #3a1010", color: "#f05a5a", fontFamily: "system-ui,sans-serif" }}>
+          <div
+            className="mb-4 px-4 py-3 rounded-lg text-sm"
+            style={{
+              backgroundColor: "rgba(251,39,93,0.12)",
+              border: "1px solid rgba(251,39,93,0.35)",
+              color: T.red,
+            }}
+          >
             {error}
           </div>
         )}
 
-
-          <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #e5e7eb" }}>
-            <table className="w-full text-sm" aria-busy={loading}>
-              <thead>
-                <tr style={{ backgroundColor: "#fafafa", borderBottom: "1px solid #e5e7eb" }}>
-                  {["User", "Role", "Status", "Last Login", "Invite", ""].map((h) => (
-                    <th key={h} className="px-4 py-3 text-left font-normal text-gray-500 whitespace-nowrap"
-                      style={{ fontFamily: "system-ui,sans-serif", fontSize: 11, textTransform: "uppercase", letterSpacing: "0.07em" }}>
-                      {h}
-                    </th>
-                  ))}
-                </tr>
-              </thead>
-              <tbody>
-                {loading ? (
-                  <UsersTableSkeletonRows count={6} />
-                ) : (
-                  <>
-                    {[...filtered]
+        <div
+          className="rounded-xl overflow-hidden"
+          style={{
+            backgroundColor: T.surface,
+            border: `1px solid ${T.border}`,
+          }}
+        >
+          <table className="w-full text-sm" aria-busy={loading}>
+            <thead>
+              <tr
+                style={{
+                  backgroundColor: T.header,
+                  borderBottom: `1px solid ${T.border}`,
+                }}
+              >
+                {["User", "Role", "Status", "Last Login", "Invite", ""].map((h) => (
+                  <th
+                    key={h}
+                    className="px-4 py-3 text-left font-medium whitespace-nowrap"
+                    style={{
+                      color: T.textMuted,
+                      fontSize: 11,
+                      textTransform: "uppercase",
+                      letterSpacing: "0.08em",
+                    }}
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {loading ? (
+                <UsersTableSkeletonRows count={6} />
+              ) : (
+                <>
+                  {[...filtered]
                     .sort((a, b) => a.name.localeCompare(b.name))
                     .map((user, i) => {
                       if (!user) return null;
                       const role = roleMap[user.role_id];
                       const rc = getRoleColor(user.role_id);
+                      const active = user.status === "active";
 
                       return (
                         <tr
                           key={user.id || i}
-                          className="group transition-colors"
+                          className="group transition-colors hover:bg-[#30385A]"
                           style={{
-                            borderBottom: i < filtered.length - 1 ? "1px solid #f0f0f0" : "none",
-                            backgroundColor: "#ffffff",
+                            borderBottom:
+                              i < filtered.length - 1
+                                ? `1px solid ${T.rowBorder}`
+                                : "none",
                             opacity: user.status === "inactive" ? 0.6 : 1,
                           }}
-                          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#fafafa")}
-                          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#ffffff")}
                         >
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-3">
                               <div className="relative">
                                 <Avatar user={user} size={32} />
                                 {user.status === "inactive" && (
-                                  <div className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-white"
-                                    style={{ backgroundColor: "#ef4444" }} />
+                                  <div
+                                    className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full"
+                                    style={{
+                                      backgroundColor: T.red,
+                                      border: `2px solid ${T.surface}`,
+                                    }}
+                                  />
                                 )}
                               </div>
                               <div>
-                                <p className="text-gray-900 text-sm font-medium" style={{ fontFamily: "system-ui,sans-serif" }}>
+                                <p className="text-sm font-medium text-white">
                                   {user.name}
                                 </p>
-                                <p className="text-gray-500 text-xs" style={{ fontFamily: "system-ui,sans-serif" }}>
+                                <p className="text-xs" style={{ color: T.textMuted }}>
                                   {user.email}
                                 </p>
                               </div>
@@ -364,7 +454,7 @@ export default function UserManagementPage() {
                           <td className="px-4 py-3">
                             <span
                               className="text-xs px-2.5 py-1 rounded-full font-medium"
-                              style={{ fontFamily: "system-ui,sans-serif", backgroundColor: rc.bg, color: rc.color }}
+                              style={{ backgroundColor: rc.bg, color: rc.color }}
                             >
                               {role?.name ?? user.role_name ?? "—"}
                             </span>
@@ -372,23 +462,37 @@ export default function UserManagementPage() {
 
                           <td className="px-4 py-3">
                             <div className="flex items-center gap-1.5">
-                              <div className="w-1.5 h-1.5 rounded-full"
-                                style={{ backgroundColor: user.status === "active" ? "#22c55e" : "#d1d5db" }} />
-                              <span className="text-xs capitalize font-medium"
-                                style={{ fontFamily: "system-ui,sans-serif", color: user.status === "active" ? "#16a34a" : "#9ca3af" }}>
+                              <div
+                                className="w-1.5 h-1.5 rounded-full"
+                                style={{
+                                  backgroundColor: active ? T.green : T.textFaint,
+                                }}
+                              />
+                              <span
+                                className="text-xs capitalize font-medium"
+                                style={{ color: active ? T.green : T.textMuted }}
+                              >
                                 {user.status}
                               </span>
                             </div>
                           </td>
 
-                          <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap" style={{ fontFamily: "monospace" }}>
+                          <td
+                            className="px-4 py-3 text-xs whitespace-nowrap"
+                            style={{ color: T.textMuted, fontFamily: "monospace" }}
+                          >
                             {user.lastLogin}
                           </td>
 
                           <td className="px-4 py-3">
                             {user.mustChangePassword && (
-                              <span className="text-xs px-2 py-0.5 rounded-full font-medium"
-                                style={{ fontFamily: "system-ui,sans-serif", backgroundColor: "#fef3c7", color: "#b45309" }}>
+                              <span
+                                className="text-xs px-2 py-0.5 rounded-full font-medium"
+                                style={{
+                                  backgroundColor: "rgba(253,171,61,0.15)",
+                                  color: T.amber,
+                                }}
+                              >
                                 Pending
                               </span>
                             )}
@@ -397,8 +501,12 @@ export default function UserManagementPage() {
                           <td className="px-4 py-3">
                             <button
                               onClick={() => setEditing(user)}
-                              className="text-xs px-3 py-1.5 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:opacity-80 cursor-pointer"
-                              style={{ fontFamily: "system-ui,sans-serif", backgroundColor: "#f3f4f6", color: "#374151", border: "1px solid #e5e7eb" }}
+                              className="text-xs px-3 py-1.5 rounded opacity-0 group-hover:opacity-100 transition cursor-pointer hover:brightness-125"
+                              style={{
+                                backgroundColor: T.header,
+                                color: T.text,
+                                border: `1px solid ${T.border}`,
+                              }}
                             >
                               Edit
                             </button>
@@ -407,26 +515,33 @@ export default function UserManagementPage() {
                       );
                     })}
 
-                    {filtered.length === 0 && !loading && (
-                      <tr>
-                        <td colSpan={6} className="px-4 py-12 text-center text-gray-400 text-sm"
-                          style={{ fontFamily: "system-ui,sans-serif" }}>
-                          No users found
-                        </td>
-                      </tr>
-                    )}
-                  </>
-                )}
-              </tbody>
-            </table>
+                  {filtered.length === 0 && !loading && (
+                    <tr>
+                      <td
+                        colSpan={6}
+                        className="px-4 py-12 text-center text-sm"
+                        style={{ color: T.textMuted }}
+                      >
+                        No users found
+                      </td>
+                    </tr>
+                  )}
+                </>
+              )}
+            </tbody>
+          </table>
         </div>
-        {loading && <span className="sr-only" role="status">Loading users…</span>}
+        {loading && (
+          <span className="sr-only" role="status">
+            Loading users…
+          </span>
+        )}
       </div>
 
       {editing && (
         <EditUserDrawer
           user={editing}
-          roles={roles}               // ← pass roles down, no second fetch needed
+          roles={roles}
           onClose={() => setEditing(null)}
           onSave={handleSave}
         />
