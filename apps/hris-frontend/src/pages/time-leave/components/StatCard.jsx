@@ -4,19 +4,19 @@ export default function StatCard({
   label,
   value,
   sub,
-  color = "#fff",
+  color = "#1c1b18",
   accent = false
 }) {
   return (
     <div
       className="rounded-lg p-5"
       style={{
-        backgroundColor: accent ? "#111" : "#0d0d0d",
-        border: `1px solid ${accent ? "#2a2a2a" : "#1e1e1e"}`
+        backgroundColor: accent ? "#ffffff" : "#ffffff",
+        border: `1px solid ${accent ? "#dcd8cd" : "#e7e4dc"}`
       }}
     >
       <p
-        className="text-xs uppercase tracking-widest text-gray-600 mb-2"
+        className="text-xs uppercase tracking-widest text-[#77736a] mb-2"
         style={{ fontFamily: "system-ui,sans-serif" }}
       >
         {label}
@@ -31,7 +31,7 @@ export default function StatCard({
 
       {sub && (
         <p
-          className="text-xs text-gray-600"
+          className="text-xs text-[#77736a]"
           style={{ fontFamily: "system-ui,sans-serif" }}
         >
           {sub}

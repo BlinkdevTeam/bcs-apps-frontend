@@ -1,7 +1,7 @@
 import { useState, useMemo} from "react";
 import {
   CandidateAvatar, Stars, StatusBadge, INTERVIEW_TYPES, IC, IS
-} from "../../../data/compData";
+} from "../../../data/compDataLight";
 
 export default function OnboardingTab({ onboarding, setOnboarding, applicants, jobs }) {
   const CATEGORIES = ["Pre-start","Day 1","Week 1","Month 1"];
@@ -9,8 +9,8 @@ export default function OnboardingTab({ onboarding, setOnboarding, applicants, j
   return (
     <div className="space-y-5">
       {onboarding.length===0&&(
-        <div className="text-center py-16 rounded-lg" style={{backgroundColor:"#0d0d0d",border:"1px solid #1e1e1e"}}>
-          <p className="text-gray-600 text-sm" style={{fontFamily:"system-ui,sans-serif"}}>No active onboarding checklists. Hire a candidate to begin.</p>
+        <div className="text-center py-16 rounded-lg" style={{backgroundColor:"#ffffff",border:"1px solid #e7e4dc"}}>
+          <p className="text-[#77736a] text-sm" style={{fontFamily:"system-ui,sans-serif"}}>No active onboarding checklists. Hire a candidate to begin.</p>
         </div>
       )}
       {onboarding.map(ob=>{
@@ -25,24 +25,24 @@ export default function OnboardingTab({ onboarding, setOnboarding, applicants, j
         }
 
         return (
-          <div key={ob.id} className="rounded-lg p-5" style={{backgroundColor:"#0d0d0d",border:"1px solid #1e3a1e"}}>
+          <div key={ob.id} className="rounded-lg p-5" style={{backgroundColor:"#ffffff",border:"1px solid #cfe6d8"}}>
             <div className="flex items-start justify-between mb-4">
               <div className="flex items-center gap-3">
                 {app&&<CandidateAvatar name={app.name} size={40}/>}
                 <div>
-                  <p className="text-white text-base" style={{fontFamily:"system-ui,sans-serif"}}>{app?.name}</p>
-                  <p className="text-gray-500 text-xs" style={{fontFamily:"system-ui,sans-serif"}}>{job?.title} · Starts {ob.startDate}</p>
+                  <p className="text-[#1c1b18] text-base" style={{fontFamily:"system-ui,sans-serif"}}>{app?.name}</p>
+                  <p className="text-[#77736a] text-xs" style={{fontFamily:"system-ui,sans-serif"}}>{job?.title} · Starts {ob.startDate}</p>
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-2xl font-light" style={{fontFamily:"monospace",color:"#5af07a"}}>{pct}%</p>
-                <p className="text-xs text-gray-600" style={{fontFamily:"system-ui,sans-serif"}}>{done}/{total} tasks</p>
+                <p className="text-2xl font-light" style={{fontFamily:"monospace",color:"#2f7d57"}}>{pct}%</p>
+                <p className="text-xs text-[#77736a]" style={{fontFamily:"system-ui,sans-serif"}}>{done}/{total} tasks</p>
               </div>
             </div>
 
             {/* Progress bar */}
-            <div className="h-1.5 rounded-full mb-5" style={{backgroundColor:"#1e1e1e"}}>
-              <div className="h-full rounded-full transition-all" style={{width:`${pct}%`,backgroundColor:"#5af07a"}}/>
+            <div className="h-1.5 rounded-full mb-5" style={{backgroundColor:"#e7e4dc"}}>
+              <div className="h-full rounded-full transition-all" style={{width:`${pct}%`,backgroundColor:"#2f7d57"}}/>
             </div>
 
             {/* Tasks by category */}
@@ -51,16 +51,16 @@ export default function OnboardingTab({ onboarding, setOnboarding, applicants, j
               if(!tasks.length) return null;
               return (
                 <div key={cat} className="mb-4">
-                  <p className="text-xs uppercase tracking-widest text-gray-600 mb-2" style={{fontFamily:"system-ui,sans-serif"}}>{cat}</p>
+                  <p className="text-xs uppercase tracking-widest text-[#77736a] mb-2" style={{fontFamily:"system-ui,sans-serif"}}>{cat}</p>
                   <div className="space-y-2">
                     {tasks.map(task=>(
                       <div key={task.id}
                         onClick={()=>toggleTask(task.id)}
                         className="flex items-center gap-3 px-3 py-2.5 rounded cursor-pointer hover:bg-opacity-80 transition-all"
-                        style={{backgroundColor:task.done?"#0a1a0a":"#111",border:`1px solid ${task.done?"#1e3a1e":"#1e1e1e"}`}}>
+                        style={{backgroundColor:task.done?"#eaf4ee":"#ffffff",border:`1px solid ${task.done?"#cfe6d8":"#e7e4dc"}`}}>
                         <div className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0"
-                          style={{backgroundColor:task.done?"#5af07a":"transparent",border:`1.5px solid ${task.done?"#5af07a":"#333"}`}}>
-                          {task.done&&<span style={{color:"#000",fontSize:9,lineHeight:1}}>✓</span>}
+                          style={{backgroundColor:task.done?"#2f7d57":"transparent",border:`1.5px solid ${task.done?"#2f7d57":"#cfcabd"}`}}>
+                          {task.done&&<span style={{color:"#ffffff",fontSize:9,lineHeight:1}}>✓</span>}
                         </div>
                         <p className="text-sm flex-1" style={{fontFamily:"system-ui,sans-serif",color:task.done?"#5a8a5a":"#bbb",textDecoration:task.done?"line-through":"none"}}>{task.label}</p>
                       </div>

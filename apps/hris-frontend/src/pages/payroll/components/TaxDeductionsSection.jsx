@@ -1,4 +1,5 @@
 import React from "react";
+<<<<<<< HEAD
 import { gross, fmt } from "../../../data/compData";
 
 // ── monday.com-style dark palette (matches the rest of the app) ──
@@ -49,6 +50,9 @@ const cardStyle = {
   backgroundColor: T.surface,
   border: `1px solid ${T.border}`,
 };
+=======
+import { gross, fmt, Avatar } from "../../../data/compDataLight";
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
 
 export default function TaxDeductionsSection({ employees }) {
   const calcEmployee = (emp) => {
@@ -93,6 +97,7 @@ export default function TaxDeductionsSection({ employees }) {
       style={{ fontFamily: FONT, color: T.text }}
     >
       {/* LEFT TABLE */}
+<<<<<<< HEAD
       <div className="col-span-2">
         <div className="rounded-xl overflow-hidden" style={cardStyle}>
           <div
@@ -102,6 +107,127 @@ export default function TaxDeductionsSection({ employees }) {
             <h3 className="text-sm font-medium text-white">
               Tax & Deductions by Employee
             </h3>
+=======
+      <div className="col-span-2 space-y-5">
+        <div
+          className="rounded-lg p-5"
+          style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}
+        >
+          <h3 className="text-sm font-normal text-[#1c1b18] mb-5">
+            Tax & Deductions by Employee
+          </h3>
+
+          <div
+            className="rounded-lg overflow-hidden"
+            style={{ border: "1px solid #e7e4dc" }}
+          >
+            <table className="w-full text-sm">
+              <thead>
+                <tr
+                  style={{
+                    backgroundColor: "#f6f4ee",
+                    borderBottom: "1px solid #e7e4dc",
+                  }}
+                >
+                  {[
+                    "Employee",
+                    "Gross/Period",
+                    "Fed. Tax",
+                    "Soc. Sec.",
+                    "Medicare",
+                    "Benefits",
+                    "Net/Period",
+                  ].map((h) => (
+                    <th
+                      key={h}
+                      className="px-4 py-2.5 text-left font-normal text-[#77736a]"
+                      style={{
+                        fontFamily: "system-ui,sans-serif",
+                        fontSize: 10,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.06em",
+                      }}
+                    >
+                      {h}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody>
+                {employees.map((emp, i) => {
+                  const { g, ss, med, fed, ben, net } = calcEmployee(emp);
+
+                  return (
+                    <tr
+                      key={emp.id}
+                      style={{
+                        borderBottom:
+                          i < employees.length - 1
+                            ? "1px solid #ffffff"
+                            : "none",
+                        backgroundColor: "#ffffff",
+                      }}
+                    >
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <Avatar emp={emp} size={24} />
+                          <span
+                            className="text-[#3d3b35] text-xs"
+                            style={{ fontFamily: "system-ui,sans-serif" }}
+                          >
+                            {emp.name}
+                          </span>
+                        </div>
+                      </td>
+
+                      <td
+                        className="px-4 py-2.5 text-[#3d3b35] text-xs"
+                        style={{ fontFamily: "monospace" }}
+                      >
+                        {fmt(g)}
+                      </td>
+
+                      <td
+                        className="px-4 py-2.5 text-xs"
+                        style={{ fontFamily: "monospace", color: "#b7791f" }}
+                      >
+                        {fmt(fed)}
+                      </td>
+
+                      <td
+                        className="px-4 py-2.5 text-xs"
+                        style={{ fontFamily: "monospace", color: "#b7791f" }}
+                      >
+                        {fmt(ss)}
+                      </td>
+
+                      <td
+                        className="px-4 py-2.5 text-xs"
+                        style={{ fontFamily: "monospace", color: "#b7791f" }}
+                      >
+                        {fmt(med)}
+                      </td>
+
+                      <td
+                        className="px-4 py-2.5 text-xs"
+                        style={{ fontFamily: "monospace", color: "#77736a" }}
+                      >
+                        {fmt(ben)}
+                      </td>
+
+                      <td
+                        className="px-4 py-2.5 text-xs font-medium"
+                        style={{ fontFamily: "monospace", color: "#2f7d57" }}
+                      >
+                        {fmt(net)}
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
           </div>
 
           <table className="w-full text-sm">
@@ -210,12 +336,21 @@ export default function TaxDeductionsSection({ employees }) {
 
       {/* RIGHT SUMMARY */}
       <div className="space-y-5">
+<<<<<<< HEAD
         <div className="rounded-lg p-5" style={cardStyle}>
           <h3 className="text-sm font-medium text-white mb-4">
+=======
+        <div
+          className="rounded-lg p-5"
+          style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}
+        >
+          <h3 className="text-sm font-normal text-[#1c1b18] mb-4">
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
             Company Tax Summary · Per Period
           </h3>
 
           {[
+<<<<<<< HEAD
             { label: "Total Gross", value: fmt(totals.gross), color: "#fff" },
             { label: "Federal Tax", value: fmt(totals.fed), color: T.amber },
             { label: "Social Security", value: fmt(totals.ss), color: T.amber },
@@ -232,6 +367,24 @@ export default function TaxDeductionsSection({ employees }) {
               }}
             >
               <span className="text-sm" style={{ color: T.textMuted }}>
+=======
+            { label: "Total Gross", value: fmt(totals.gross), color: "#1c1b18" },
+            { label: "Federal Tax", value: fmt(totals.fed), color: "#b7791f" },
+            { label: "Social Security", value: fmt(totals.ss), color: "#b7791f" },
+            { label: "Medicare", value: fmt(totals.med), color: "#b7791f" },
+            { label: "Benefits", value: fmt(totals.ben), color: "#77736a" },
+            { label: "Total Net", value: fmt(totals.net), color: "#2f7d57" },
+          ].map(({ label, value, color }) => (
+            <div
+              key={label}
+              className="flex justify-between py-2.5"
+              style={{ borderBottom: "1px solid #f1efe9" }}
+            >
+              <span
+                className="text-[#77736a] text-sm"
+                style={{ fontFamily: "system-ui,sans-serif" }}
+              >
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 {label}
               </span>
               <span
@@ -246,12 +399,21 @@ export default function TaxDeductionsSection({ employees }) {
 
         <div
           className="rounded-lg p-4"
+<<<<<<< HEAD
           style={{
             backgroundColor: "rgba(87,155,252,0.08)",
             border: "1px solid rgba(87,155,252,0.25)",
           }}
         >
           <p className="text-xs" style={{ color: T.textMuted }}>
+=======
+          style={{ backgroundColor: "#f6f4ee", border: "1px solid #e7e4dc" }}
+        >
+          <p
+            className="text-xs text-[#77736a]"
+            style={{ fontFamily: "system-ui,sans-serif" }}
+          >
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
             📋 Tax rates are estimates based on employee-set withholding.
             Actual amounts may vary by jurisdiction.
           </p>

@@ -2,10 +2,10 @@ import React, { useState } from "react";
 import { Avatar, calcDeductions } from '../../../data/compData';
 
 // ── IMPORT DATA & HELPERS ──────────────────────────────────────────────────────
-import { EMPLOYEES, DEFAULT_SETTINGS, gross, calcNet, fmt } from "../../../data/compData"; 
+import { EMPLOYEES, DEFAULT_SETTINGS, gross, calcNet, fmt } from "../../../data/compDataLight"; 
 
 // Fallback input class & style for the modal
-const IC = "w-full px-3 py-2 rounded text-sm bg-[#111] text-white border border-[#2a2a2a]";
+const IC = "w-full px-3 py-2 rounded text-sm bg-[#ffffff] text-[#1c1b18] border border-[#dcd8cd]";
 const IS = { fontFamily: "system-ui,sans-serif" };
 
 // ── RUN PAYROLL MODAL ─────────────────────────────────────────────────────────
@@ -48,28 +48,28 @@ function RunPayrollModal({ onClose, onConfirm }) {
       {/* Overlay */}
       <div
         className="fixed inset-0 z-40"
-        style={{ backgroundColor: "rgba(0,0,0,0.8)" }}
+        style={{ backgroundColor: "rgba(28,27,24,0.35)" }}
         onClick={step !== 3 ? onClose : undefined}
       />
 
       {/* Modal */}
       <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
-        <div className="w-full max-w-2xl rounded-xl flex flex-col" style={{ backgroundColor: "#0d0d0d", border: "1px solid #2a2a2a", maxHeight: "92vh" }}>
+        <div className="w-full max-w-2xl rounded-xl flex flex-col" style={{ backgroundColor: "#ffffff", border: "1px solid #dcd8cd", maxHeight: "92vh" }}>
 
           {/* Header */}
-          <div className="flex items-center justify-between px-6 py-5 flex-shrink-0" style={{ borderBottom: "1px solid #1e1e1e" }}>
+          <div className="flex items-center justify-between px-6 py-5 flex-shrink-0" style={{ borderBottom: "1px solid #e7e4dc" }}>
             <div>
-              <p className="text-xs uppercase tracking-widest text-gray-500 mb-0.5" style={IS}>
+              <p className="text-xs uppercase tracking-widest text-[#77736a] mb-0.5" style={IS}>
                 {step === 1 ? "Configure" : step === 2 ? "Review & Confirm" : "Complete"} · Step {step} of 3
               </p>
-              <h2 className="text-lg font-normal text-white">Run Payroll</h2>
+              <h2 className="text-lg font-normal text-[#1c1b18]">Run Payroll</h2>
             </div>
-            {step !== 3 && <button onClick={onClose} className="text-gray-500 hover:text-white text-xl">✕</button>}
+            {step !== 3 && <button onClick={onClose} className="text-[#77736a] hover:text-[#1c1b18] text-xl">✕</button>}
           </div>
 
           {/* Progress bar */}
-          <div className="h-0.5 w-full" style={{ backgroundColor: "#1a1a1a" }}>
-            <div className="h-full bg-white transition-all" style={{ width: `${(step / 3) * 100}%` }} />
+          <div className="h-0.5 w-full" style={{ backgroundColor: "#f1efe9" }}>
+            <div className="h-full bg-[#1c1b18] transition-all" style={{ width: `${(step / 3) * 100}%` }} />
           </div>
 
           {/* Body */}
@@ -81,18 +81,18 @@ function RunPayrollModal({ onClose, onConfirm }) {
                 {/* Period & Date */}
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-xs uppercase tracking-widest text-gray-500 mb-1.5" style={IS}>Pay Period</label>
+                    <label className="block text-xs uppercase tracking-widest text-[#77736a] mb-1.5" style={IS}>Pay Period</label>
                     <input className={IC} style={IS} value={period} onChange={e => setPeriod(e.target.value)} />
                   </div>
                   <div>
-                    <label className="block text-xs uppercase tracking-widest text-gray-500 mb-1.5" style={IS}>Pay Date</label>
+                    <label className="block text-xs uppercase tracking-widest text-[#77736a] mb-1.5" style={IS}>Pay Date</label>
                     <input className={IC} style={IS} value={payDate} onChange={e => setPayDate(e.target.value)} />
                   </div>
                 </div>
 
                 {/* Payroll Type */}
                 <div>
-                  <label className="block text-xs uppercase tracking-widest text-gray-500 mb-1.5" style={IS}>Payroll Type</label>
+                  <label className="block text-xs uppercase tracking-widest text-[#77736a] mb-1.5" style={IS}>Payroll Type</label>
                   <div className="flex gap-2">
                     {["Bi-weekly", "Semi-monthly", "Monthly", "All"].map(t => (
                       <button
@@ -101,9 +101,9 @@ function RunPayrollModal({ onClose, onConfirm }) {
                         className="px-3 py-2 rounded text-sm transition-all"
                         style={{
                           fontFamily: "system-ui,sans-serif",
-                          backgroundColor: type === t ? "#fff" : "#111",
-                          color: type === t ? "#000" : "#666",
-                          border: type === t ? "none" : "1px solid #2a2a2a"
+                          backgroundColor: type === t ? "#1c1b18" : "#ffffff",
+                          color: type === t ? "#ffffff" : "#77736a",
+                          border: type === t ? "none" : "1px solid #dcd8cd"
                         }}
                       >
                         {t}
@@ -115,34 +115,34 @@ function RunPayrollModal({ onClose, onConfirm }) {
                 {/* Hold Employees */}
                 <div>
                   <div className="flex items-center justify-between mb-3">
-                    <label className="text-xs uppercase tracking-widest text-gray-500" style={IS}>Hold Employees</label>
-                    <span className="text-xs text-gray-600" style={IS}>Toggle to exclude from this run</span>
+                    <label className="text-xs uppercase tracking-widest text-[#77736a]" style={IS}>Hold Employees</label>
+                    <span className="text-xs text-[#77736a]" style={IS}>Toggle to exclude from this run</span>
                   </div>
-                  <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #1e1e1e" }}>
+                  <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #e7e4dc" }}>
                     {activeEmployees.map((emp, i) => (
                       <div
                         key={emp.id}
-                        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-white hover:bg-opacity-5"
-                        style={{ borderBottom: i < activeEmployees.length - 1 ? "1px solid #141414" : "none" }}
+                        className="flex items-center justify-between px-4 py-3 cursor-pointer hover:bg-[#f6f4ee]"
+                        style={{ borderBottom: i < activeEmployees.length - 1 ? "1px solid #ffffff" : "none" }}
                         onClick={() => toggleHold(emp.id)}
                       >
                         <div className="flex items-center gap-3">
                           <Avatar emp={emp} size={30} />
                           <div>
-                            <p className="text-gray-200 text-sm" style={IS}>{emp.name}</p>
-                            <p className="text-gray-600 text-xs" style={IS}>{emp.role} · {fmt(gross(emp))}/period</p>
+                            <p className="text-[#3d3b35] text-sm" style={IS}>{emp.name}</p>
+                            <p className="text-[#77736a] text-xs" style={IS}>{emp.role} · {fmt(gross(emp))}/period</p>
                           </div>
                         </div>
                         <div className="flex items-center gap-2">
                           {holds.includes(emp.id) && (
-                            <span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: "#1f0f0f", color: "#f05a5a", fontFamily: "system-ui,sans-serif" }}>
+                            <span className="text-xs px-2 py-0.5 rounded" style={{ backgroundColor: "#fbecea", color: "#c0453a", fontFamily: "system-ui,sans-serif" }}>
                               On Hold
                             </span>
                           )}
-                          <div className="w-10 h-5 rounded-full transition-all relative" style={{ backgroundColor: holds.includes(emp.id) ? "#f05a5a22" : "#2a2a2a" }}>
+                          <div className="w-10 h-5 rounded-full transition-all relative" style={{ backgroundColor: holds.includes(emp.id) ? "#f05a5a22" : "#dcd8cd" }}>
                             <div
                               className="w-3.5 h-3.5 rounded-full bg-white absolute top-0.5 transition-all"
-                              style={{ left: holds.includes(emp.id) ? "calc(100% - 18px)" : "2px", backgroundColor: holds.includes(emp.id) ? "#f05a5a" : "#666" }}
+                              style={{ left: holds.includes(emp.id) ? "calc(100% - 18px)" : "2px", backgroundColor: holds.includes(emp.id) ? "#c0453a" : "#77736a" }}
                             />
                           </div>
                         </div>
@@ -159,15 +159,15 @@ function RunPayrollModal({ onClose, onConfirm }) {
                 {/* Summary */}
                 <div className="grid grid-cols-3 gap-3">
                   {[
-                    { label: "Employees", value: eligibleEmployees.length, color: "#fff", mono: false },
-                    { label: "Total Gross", value: fmt(totalGross), color: "#fff", mono: true },
-                    { label: "Total Net", value: fmt(totalNet), color: "#5af07a", mono: true },
-                    { label: "Tax Withheld", value: fmt(totalTax), color: "#f0c85a", mono: true },
-                    { label: "Pay Date", value: payDate, color: "#aaa", mono: false },
-                    { label: "Period", value: period, color: "#aaa", mono: false },
+                    { label: "Employees", value: eligibleEmployees.length, color: "#1c1b18", mono: false },
+                    { label: "Total Gross", value: fmt(totalGross), color: "#1c1b18", mono: true },
+                    { label: "Total Net", value: fmt(totalNet), color: "#2f7d57", mono: true },
+                    { label: "Tax Withheld", value: fmt(totalTax), color: "#b7791f", mono: true },
+                    { label: "Pay Date", value: payDate, color: "#5f5b52", mono: false },
+                    { label: "Period", value: period, color: "#5f5b52", mono: false },
                   ].map(({ label, value, color, mono }) => (
-                    <div key={label} className="rounded-lg p-3" style={{ backgroundColor: "#111", border: "1px solid #1e1e1e" }}>
-                      <p className="text-xs uppercase tracking-widest text-gray-600 mb-1" style={IS}>{label}</p>
+                    <div key={label} className="rounded-lg p-3" style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}>
+                      <p className="text-xs uppercase tracking-widest text-[#77736a] mb-1" style={IS}>{label}</p>
                       <p className="text-sm font-medium" style={{ fontFamily: mono ? "monospace" : "system-ui,sans-serif", color }}>{value}</p>
                     </div>
                   ))}
@@ -175,9 +175,9 @@ function RunPayrollModal({ onClose, onConfirm }) {
 
                 {/* Held employees warning */}
                 {holds.length > 0 && (
-                  <div className="rounded-lg p-4" style={{ backgroundColor: "#1f0f0f", border: "1px solid #3a1515" }}>
+                  <div className="rounded-lg p-4" style={{ backgroundColor: "#fbecea", border: "1px solid #f1c9c4" }}>
                     <p className="text-xs text-red-400 mb-1" style={IS}>⚠ {holds.length} employee{holds.length > 1 ? "s" : ""} on hold</p>
-                    <p className="text-xs text-gray-500" style={IS}>
+                    <p className="text-xs text-[#77736a]" style={IS}>
                       {EMPLOYEES.filter(e => holds.includes(e.id)).map(e => e.name).join(", ")} will not receive payment in this run.
                     </p>
                   </div>
@@ -185,13 +185,13 @@ function RunPayrollModal({ onClose, onConfirm }) {
 
                 {/* Per-employee breakdown */}
                 <div>
-                  <p className="text-xs uppercase tracking-widest text-gray-500 mb-3" style={IS}>Breakdown by Employee</p>
-                  <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #1e1e1e" }}>
+                  <p className="text-xs uppercase tracking-widest text-[#77736a] mb-3" style={IS}>Breakdown by Employee</p>
+                  <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #e7e4dc" }}>
                     <table className="w-full text-sm">
                       <thead>
-                        <tr style={{ backgroundColor: "#0a0a0a", borderBottom: "1px solid #1e1e1e" }}>
+                        <tr style={{ backgroundColor: "#f6f4ee", borderBottom: "1px solid #e7e4dc" }}>
                           {["Employee", "Gross", "Tax", "Benefits", "Net", ""].map(h => (
-                            <th key={h} className="px-4 py-2.5 text-left font-normal text-gray-600" style={{ fontFamily: "system-ui,sans-serif", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>{h}</th>
+                            <th key={h} className="px-4 py-2.5 text-left font-normal text-[#77736a]" style={{ fontFamily: "system-ui,sans-serif", fontSize: 10, textTransform: "uppercase", letterSpacing: "0.06em" }}>{h}</th>
                           ))}
                         </tr>
                       </thead>
@@ -200,19 +200,19 @@ function RunPayrollModal({ onClose, onConfirm }) {
                           const { grossPay, netPay, taxAmt, benefits } = getEmployeePayroll(emp);
                           const isHeld = holds.includes(emp.id);
                           return (
-                            <tr key={emp.id} style={{ borderBottom: i < activeEmployees.length - 1 ? "1px solid #141414" : "none", backgroundColor: "#0d0d0d", opacity: isHeld ? 0.4 : 1 }}>
+                            <tr key={emp.id} style={{ borderBottom: i < activeEmployees.length - 1 ? "1px solid #ffffff" : "none", backgroundColor: "#ffffff", opacity: isHeld ? 0.4 : 1 }}>
                               <td className="px-4 py-2.5">
                                 <div className="flex items-center gap-2">
                                   <Avatar emp={emp} size={24} />
-                                  <span className="text-gray-200 text-xs" style={IS}>{emp.name}</span>
+                                  <span className="text-[#3d3b35] text-xs" style={IS}>{emp.name}</span>
                                 </div>
                               </td>
-                              <td className="px-4 py-2.5 text-gray-300 text-xs" style={{ fontFamily: "monospace" }}>{fmt(grossPay)}</td>
+                              <td className="px-4 py-2.5 text-[#3d3b35] text-xs" style={{ fontFamily: "monospace" }}>{fmt(grossPay)}</td>
                               <td className="px-4 py-2.5 text-yellow-400 text-xs" style={{ fontFamily: "monospace" }}>-{fmt(taxAmt)}</td>
-                              <td className="px-4 py-2.5 text-xs" style={{ fontFamily: "monospace", color: "#888" }}>-{fmt(benefits)}</td>
-                              <td className="px-4 py-2.5 text-xs font-medium" style={{ fontFamily: "monospace", color: "#5af07a" }}>{fmt(netPay)}</td>
+                              <td className="px-4 py-2.5 text-xs" style={{ fontFamily: "monospace", color: "#77736a" }}>-{fmt(benefits)}</td>
+                              <td className="px-4 py-2.5 text-xs font-medium" style={{ fontFamily: "monospace", color: "#2f7d57" }}>{fmt(netPay)}</td>
                               <td className="px-4 py-2.5">
-                                {isHeld && <span className="text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: "#1f0f0f", color: "#f05a5a", fontFamily: "system-ui,sans-serif" }}>Hold</span>}
+                                {isHeld && <span className="text-xs px-1.5 py-0.5 rounded" style={{ backgroundColor: "#fbecea", color: "#c0453a", fontFamily: "system-ui,sans-serif" }}>Hold</span>}
                               </td>
                             </tr>
                           );
@@ -227,23 +227,23 @@ function RunPayrollModal({ onClose, onConfirm }) {
             {/* Step 3: Success */}
             {step === 3 && (
               <div className="px-6 py-10 flex flex-col items-center text-center gap-4">
-                <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl" style={{ backgroundColor: "#0f1f0f", border: "1px solid #2a4a2a" }}>✅</div>
+                <div className="w-16 h-16 rounded-full flex items-center justify-center text-3xl" style={{ backgroundColor: "#eaf4ee", border: "1px solid #cfe6d8" }}>✅</div>
                 <div>
-                  <h3 className="text-xl font-normal text-white mb-1">Payroll Scheduled</h3>
-                  <p className="text-gray-400 text-sm" style={IS}>
-                    Payroll run <strong className="text-white">PR-2026-05</strong> has been created for <strong className="text-white">{period}</strong>.
+                  <h3 className="text-xl font-normal text-[#1c1b18] mb-1">Payroll Scheduled</h3>
+                  <p className="text-[#5f5b52] text-sm" style={IS}>
+                    Payroll run <strong className="text-[#1c1b18]">PR-2026-05</strong> has been created for <strong className="text-[#1c1b18]">{period}</strong>.
                   </p>
-                  <p className="text-gray-500 text-sm mt-1" style={IS}>
+                  <p className="text-[#77736a] text-sm mt-1" style={IS}>
                     {eligibleEmployees.length} employees · Pay date {payDate}
                   </p>
                 </div>
                 <div className="grid grid-cols-2 gap-3 w-full max-w-xs mt-2">
                   {[
-                    ["Total Gross", fmt(totalGross), "#fff"],
-                    ["Net Payout", fmt(totalNet), "#5af07a"]
+                    ["Total Gross", fmt(totalGross), "#1c1b18"],
+                    ["Net Payout", fmt(totalNet), "#2f7d57"]
                   ].map(([l, v, c]) => (
-                    <div key={l} className="rounded-lg p-3 text-center" style={{ backgroundColor: "#111", border: "1px solid #1e1e1e" }}>
-                      <p className="text-xs text-gray-600 mb-1" style={IS}>{l}</p>
+                    <div key={l} className="rounded-lg p-3 text-center" style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}>
+                      <p className="text-xs text-[#77736a] mb-1" style={IS}>{l}</p>
                       <p className="text-sm font-medium" style={{ fontFamily: "monospace", color: c }}>{v}</p>
                     </div>
                   ))}
@@ -254,17 +254,17 @@ function RunPayrollModal({ onClose, onConfirm }) {
           </div>
 
           {/* Footer */}
-          <div className="px-6 py-4 flex items-center justify-between flex-shrink-0" style={{ borderTop: "1px solid #1e1e1e" }}>
+          <div className="px-6 py-4 flex items-center justify-between flex-shrink-0" style={{ borderTop: "1px solid #e7e4dc" }}>
             {step === 3 ? (
-              <button onClick={onConfirm} className="w-full py-2.5 rounded text-sm font-medium bg-white text-black hover:opacity-80" style={IS}>
+              <button onClick={onConfirm} className="w-full py-2.5 rounded text-sm font-medium bg-[#1c1b18] text-white hover:opacity-80" style={{...IS,backgroundColor:"#1c1b18",border:"none"}}>
                 Done
               </button>
             ) : (
               <>
-                <button onClick={step === 1 ? onClose : () => setStep(s => s - 1)} className="px-4 py-2 rounded text-sm hover:opacity-80" style={{ ...IS, backgroundColor: "#111", color: "#aaa", border: "1px solid #2a2a2a" }}>
+                <button onClick={step === 1 ? onClose : () => setStep(s => s - 1)} className="px-4 py-2 rounded text-sm hover:opacity-80" style={{ ...IS, backgroundColor: "#ffffff", color: "#5f5b52", border: "1px solid #dcd8cd" }}>
                   {step === 1 ? "Cancel" : "← Back"}
                 </button>
-                <button onClick={() => setStep(s => s + 1)} className="px-5 py-2 rounded text-sm font-medium bg-white text-black hover:opacity-80" style={IS}>
+                <button onClick={() => setStep(s => s + 1)} className="px-5 py-2 rounded text-sm font-medium bg-[#1c1b18] text-white hover:opacity-80" style={{...IS,backgroundColor:"#1c1b18",border:"none"}}>
                   {step === 1 ? "Review →" : "Confirm & Schedule"}
                 </button>
               </>

@@ -9,16 +9,16 @@ export default function BalanceBar({ label, used = 0, total = 0 }) {
 
   const color =
     pct >= 90
-      ? "#f05a5a"
+      ? "#c0453a"
       : pct >= 70
-      ? "#f0c85a"
-      : "#5af07a";
+      ? "#b7791f"
+      : "#2f7d57";
 
   return (
     <div>
       <div className="flex items-center justify-between mb-1">
         <span
-          className="text-xs text-gray-500"
+          className="text-xs text-[#77736a]"
           style={{ fontFamily: "system-ui,sans-serif" }}
         >
           {label}
@@ -34,7 +34,7 @@ export default function BalanceBar({ label, used = 0, total = 0 }) {
 
       <div
         className="h-1.5 rounded-full"
-        style={{ backgroundColor: "#1e1e1e" }}
+        style={{ backgroundColor: "#e7e4dc" }}
       >
         <div
           className="h-full rounded-full transition-all duration-300"

@@ -9,7 +9,7 @@ import OffersTab from "./components/OffersTab";
 import OnboardingTab from "./components/OnboardingTab";
 import {
   JOB_OPENINGS_SEED, APPLICANTS_SEED, INTERVIEWS_SEED, OFFERS_SEED, ONBOARDING_SEED, DEFAULT_STAGES_SEED
-} from "../../data/compData";
+} from "../../data/compDataLight";
 
 // ── DESIGN TOKENS ─────────────────────────────────────────────────────────────
 
@@ -86,42 +86,42 @@ export default function RecruitmentPage() {
   const openRoles         = jobs.filter(j=>j.status==="Open").length;
 
   return (
-    <div className="flex-1 overflow-hidden flex flex-col" style={{backgroundColor:"#000"}}>
+    <div className="flex-1 overflow-hidden flex flex-col" style={{backgroundColor:"#f8f7f3"}}>
       {/* Page header */}
       <div className="px-8 pt-8 pb-0 flex-shrink-0">
         <div className="flex items-end justify-between mb-6">
           <div>
-            <p className="text-gray-600 text-xs uppercase tracking-widest mb-1" style={{fontFamily:"system-ui,sans-serif"}}>HR Management</p>
-            <h1 className="text-3xl font-normal text-white" style={{letterSpacing:"-0.02em"}}>Recruitment</h1>
+            <p className="text-[#77736a] text-xs uppercase tracking-widest mb-1" style={{fontFamily:"system-ui,sans-serif"}}>HR Management</p>
+            <h1 className="text-3xl font-normal text-[#1c1b18]" style={{letterSpacing:"-0.02em"}}>Recruitment</h1>
           </div>
           <div className="flex items-center gap-3">
             {openRoles>0&&(
-              <div className="rounded-lg px-4 py-2 flex items-center gap-2" style={{backgroundColor:"#0a1a0a",border:"1px solid #1e3a1e"}}>
-                <div className="w-1.5 h-1.5 rounded-full" style={{backgroundColor:"#5af07a"}}/>
-                <span className="text-xs text-gray-400" style={{fontFamily:"system-ui,sans-serif"}}>{openRoles} open role{openRoles!==1?"s":""}</span>
+              <div className="rounded-lg px-4 py-2 flex items-center gap-2" style={{backgroundColor:"#eaf4ee",border:"1px solid #cfe6d8"}}>
+                <div className="w-1.5 h-1.5 rounded-full" style={{backgroundColor:"#2f7d57"}}/>
+                <span className="text-xs text-[#5f5b52]" style={{fontFamily:"system-ui,sans-serif"}}>{openRoles} open role{openRoles!==1?"s":""}</span>
               </div>
             )}
             {pendingInterviews>0&&(
-              <div className="rounded-lg px-4 py-2" style={{backgroundColor:"#0a1a2a",border:"1px solid #1e3a5a"}}>
-                <span className="text-xs" style={{fontFamily:"system-ui,sans-serif",color:"#5a9af0"}}>📅 {pendingInterviews} interview{pendingInterviews!==1?"s":""} scheduled</span>
+              <div className="rounded-lg px-4 py-2" style={{backgroundColor:"#e8f0f8",border:"1px solid #c8d9ec"}}>
+                <span className="text-xs" style={{fontFamily:"system-ui,sans-serif",color:"#3b6ea8"}}>📅 {pendingInterviews} interview{pendingInterviews!==1?"s":""} scheduled</span>
               </div>
             )}
             <button onClick={()=>setShowPipeline(true)}
               className="px-4 py-2 rounded text-xs hover:opacity-80"
-              style={{fontFamily:"system-ui,sans-serif",backgroundColor:"#111",color:"#aaa",border:"1px solid #2a2a2a"}}>
+              style={{fontFamily:"system-ui,sans-serif",backgroundColor:"#ffffff",color:"#5f5b52",border:"1px solid #dcd8cd"}}>
               ⚙ Pipeline Settings
             </button>
           </div>
         </div>
 
         {/* Tabs */}
-        <div className="flex gap-1" style={{borderBottom:"1px solid #1a1a1a"}}>
+        <div className="flex gap-1" style={{borderBottom:"1px solid #f1efe9"}}>
           {TABS.map(t=>(
             <button key={t.key} onClick={()=>setActiveTab(t.key)}
               className="px-4 py-2.5 text-sm transition-all"
-              style={{fontFamily:"system-ui,sans-serif",color:activeTab===t.key?"#fff":"#555",borderBottom:activeTab===t.key?"2px solid #fff":"2px solid transparent"}}>
+              style={{fontFamily:"system-ui,sans-serif",color:activeTab===t.key?"#1c1b18":"#77736a",borderBottom:activeTab===t.key?"2px solid #fff":"2px solid transparent"}}>
               {t.label}
-              {t.key==="interviews"&&pendingInterviews>0&&<span className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full" style={{fontFamily:"monospace",backgroundColor:"#0a1a2a",color:"#5a9af0"}}>{pendingInterviews}</span>}
+              {t.key==="interviews"&&pendingInterviews>0&&<span className="ml-1.5 text-xs px-1.5 py-0.5 rounded-full" style={{fontFamily:"monospace",backgroundColor:"#e8f0f8",color:"#3b6ea8"}}>{pendingInterviews}</span>}
             </button>
           ))}
         </div>

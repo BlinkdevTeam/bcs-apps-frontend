@@ -14,7 +14,7 @@ export default function useSetupStatus() {
 
     if (!cachedPromise) {
       cachedPromise = // useSetupStatus.js
-        fetch("http://localhost:3001/api/setup/check-super-admin")
+        fetch((import.meta.env.VITE_API_URL || "http://localhost:3001").replace(/[/]+$/, "") + "/api/setup/check-super-admin")
           .then((res) => res.json())
           .then((data) => {
             cachedStatus = data.exists;

@@ -1,4 +1,5 @@
 import React from "react";
+<<<<<<< HEAD
 import { fmt } from "../../../data/compData";
 
 // ── monday.com-style dark palette (matches the rest of the app) ──
@@ -57,6 +58,9 @@ const neutralBtn = {
   border: `1px solid ${T.border}`,
   color: T.text,
 };
+=======
+import { Avatar, fmt } from "../../../data/compDataLight";
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
 
 export default function CompensationSection({
   employees,
@@ -68,6 +72,7 @@ export default function CompensationSection({
   const lastRun = runs.find((r) => r.status === "Processed");
 
   return (
+<<<<<<< HEAD
     <div
       className="rounded-xl overflow-hidden"
       style={{
@@ -84,6 +89,12 @@ export default function CompensationSection({
               borderBottom: `1px solid ${T.border}`,
             }}
           >
+=======
+    <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #e7e4dc" }}>
+      <table className="w-full text-sm">
+        <thead>
+          <tr style={{ backgroundColor: "#f6f4ee", borderBottom: "1px solid #e7e4dc" }}>
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
             {[
               "Employee",
               "Department",
@@ -94,7 +105,11 @@ export default function CompensationSection({
             ].map((h) => (
               <th
                 key={h}
+<<<<<<< HEAD
                 className="px-4 py-3 text-left font-medium whitespace-nowrap"
+=======
+                className="px-4 py-3 text-left font-normal text-[#77736a]"
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 style={{
                   color: T.textMuted,
                   fontSize: 11,
@@ -121,9 +136,14 @@ export default function CompensationSection({
                 className="transition-colors hover:bg-[#30385A]"
                 style={{
                   borderBottom:
+<<<<<<< HEAD
                     i < employees.length - 1
                       ? `1px solid ${T.rowBorder}`
                       : "none",
+=======
+                    i < employees.length - 1 ? "1px solid #ffffff" : "none",
+                  backgroundColor: "#ffffff",
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 }}
               >
                 {/* Employee */}
@@ -131,28 +151,46 @@ export default function CompensationSection({
                   <div className="flex items-center gap-2.5">
                     <Avatar emp={emp} size={28} />
                     <div>
+<<<<<<< HEAD
                       <p className="text-sm text-white">{emp.name}</p>
                       <p className="text-xs" style={{ color: T.textMuted }}>
                         {emp.role}
                       </p>
+=======
+                      <p className="text-[#3d3b35] text-sm">{emp.name}</p>
+                      <p className="text-[#77736a] text-xs">{emp.role}</p>
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                     </div>
                   </div>
                 </td>
 
                 {/* Dept */}
+<<<<<<< HEAD
                 <td className="px-4 py-3 text-xs" style={{ color: T.text }}>
+=======
+                <td className="px-4 py-3 text-[#5f5b52] text-xs">
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                   {emp.dept}
                 </td>
 
                 {/* Pay Frequency */}
+<<<<<<< HEAD
                 <td className="px-4 py-3 text-xs" style={{ color: T.textMuted }}>
+=======
+                <td className="px-4 py-3 text-[#5f5b52] text-xs">
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                   {emp.payFreq}
                 </td>
 
                 {/* Salary */}
                 <td
+<<<<<<< HEAD
                   className="px-4 py-3 text-sm"
                   style={{ color: T.text, fontFamily: "monospace" }}
+=======
+                  className="px-4 py-3 text-[#3d3b35] text-sm"
+                  style={{ fontFamily: "monospace" }}
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 >
                   {fmt(emp.salaryNumeric)}
                 </td>
@@ -161,7 +199,16 @@ export default function CompensationSection({
                 <td className="px-4 py-3">
                   <span
                     className="text-xs px-2 py-0.5 rounded-full"
+<<<<<<< HEAD
                     style={STATUS[emp.status] || STATUS.Inactive}
+=======
+                    style={{
+                      backgroundColor:
+                        emp.status === "Active" ? "#eaf4ee" : "#fbecea",
+                      color:
+                        emp.status === "Active" ? "#2f7d57" : "#c0453a",
+                    }}
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                   >
                     {emp.status}
                   </span>
@@ -172,14 +219,25 @@ export default function CompensationSection({
                   <div className="flex gap-2">
                     <button
                       onClick={() => onPayslip(emp, lastRun)}
+<<<<<<< HEAD
                       className="text-xs px-2 py-1 rounded cursor-pointer transition hover:brightness-125"
                       style={neutralBtn}
+=======
+                      className="text-xs px-2 py-1 rounded hover:opacity-80"
+                      style={{
+                        backgroundColor: "#ffffff",
+                        border: "1px solid #dcd8cd",
+                        color: "#5f5b52",
+                        fontFamily: "system-ui,sans-serif"
+                      }}
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                     >
                       Payslip
                     </button>
 
                     <button
                       onClick={() => onEdit(emp)}
+<<<<<<< HEAD
                       className="text-xs px-2 py-1 rounded cursor-pointer transition hover:brightness-125"
                       style={
                         hasAdjustments
@@ -190,6 +248,15 @@ export default function CompensationSection({
                             }
                           : neutralBtn
                       }
+=======
+                      className="text-xs px-2 py-1 rounded hover:opacity-80"
+                      style={{
+                        backgroundColor: hasAdjustments ? "#1a3a1a" : "#ffffff",
+                        border: "1px solid #dcd8cd",
+                        color: hasAdjustments ? "#2f7d57" : "#5f5b52",
+                        fontFamily: "system-ui,sans-serif"
+                      }}
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                     >
                       Adjust
                     </button>

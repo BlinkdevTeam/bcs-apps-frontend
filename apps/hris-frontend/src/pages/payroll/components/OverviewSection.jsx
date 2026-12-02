@@ -71,6 +71,7 @@ export default function OverviewSection({ employees, runs, totalPayroll }) {
       style={{ fontFamily: FONT, color: T.text }}
     >
       {/* Left: Dept Breakdown */}
+<<<<<<< HEAD
       <div className="col-span-2 rounded-lg p-5" style={cardStyle}>
         <h3 className="text-sm font-medium text-white mb-5">
           Payroll by Department
@@ -109,6 +110,25 @@ export default function OverviewSection({ employees, runs, totalPayroll }) {
                     }}
                   />
                 </div>
+=======
+      <div className="col-span-2 rounded-lg p-5" style={{backgroundColor:"#ffffff", border:"1px solid #e7e4dc"}}>
+        <h3 className="text-sm font-normal text-[#1c1b18] mb-5">Payroll by Department</h3>
+        <div className="space-y-4">
+          {deptData.map(([dept, { total, count }]) => (
+            <div key={dept}>
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-2">
+                  <span className="text-[#3d3b35] text-sm">{dept}</span>
+                  <span className="text-[#77736a] text-xs">{count} employee{count > 1 ? "s" : ""}</span>
+                </div>
+                <span className="text-[#3d3b35] text-sm">{fmt(total)}</span>
+              </div>
+              <div className="h-2 rounded-full" style={{ backgroundColor: "#e7e4dc" }}>
+                <div
+                  className="h-full rounded-full bg-[#1c1b18] transition-all"
+                  style={{ width: `${(total / totalPayroll) * 100}%`, opacity: 0.7 }}
+                />
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
               </div>
             );
           })}
@@ -117,6 +137,7 @@ export default function OverviewSection({ employees, runs, totalPayroll }) {
 
       {/* Right: Recent runs & Pay frequency */}
       <div className="space-y-5">
+<<<<<<< HEAD
         <div className="rounded-lg p-5" style={cardStyle}>
           <h3 className="text-sm font-medium text-white mb-4">Recent Runs</h3>
           <div className="space-y-1">
@@ -158,12 +179,27 @@ export default function OverviewSection({ employees, runs, totalPayroll }) {
                   >
                     {r.status}
                   </span>
+=======
+        <div className="rounded-lg p-5" style={{backgroundColor:"#ffffff", border:"1px solid #e7e4dc"}}>
+          <h3 className="text-sm font-normal text-[#1c1b18] mb-4">Recent Runs</h3>
+          <div className="space-y-3">
+            {runs.slice(0,4).map(r => (
+              <div key={r.id} className="flex items-center justify-between py-2" style={{borderBottom:"1px solid #f1efe9"}}>
+                <div>
+                  <p className="text-[#3d3b35] text-xs">{r.period}</p>
+                  <p className="text-[#77736a] text-xs">{r.id}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-[#3d3b35] text-xs">{fmt(r.total)}</p>
+                  <span className="text-xs px-1.5 py-0.5 rounded-full" style={{backgroundColor:"#eaf4ee",color:"#2f7d57"}}>{r.status}</span>
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 </div>
               </div>
             ))}
           </div>
         </div>
 
+<<<<<<< HEAD
         <div className="rounded-lg p-5" style={cardStyle}>
           <h3 className="text-sm font-medium text-white mb-4">Pay Frequency</h3>
           {payFreqs.map((p, i) => (
@@ -181,6 +217,14 @@ export default function OverviewSection({ employees, runs, totalPayroll }) {
               <span className="text-sm" style={{ color: T.text }}>
                 {p.count} emp.
               </span>
+=======
+        <div className="rounded-lg p-5" style={{backgroundColor:"#ffffff", border:"1px solid #e7e4dc"}}>
+          <h3 className="text-sm font-normal text-[#1c1b18] mb-4">Pay Frequency</h3>
+          {payFreqs.map(p => (
+            <div key={p.freq} className="flex justify-between py-2" style={{borderBottom:"1px solid #f1efe9"}}>
+              <span className="text-[#5f5b52] text-sm">{p.freq}</span>
+              <span className="text-[#3d3b35] text-sm">{p.count} emp.</span>
+>>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
             </div>
           ))}
         </div>
