@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useSelector } from "react-redux";
 
 import OverviewTab from "./OverviewTab";
 import EmployeeCompensationTab from "./EmployeeCompensationTab";
@@ -8,7 +9,9 @@ import DocumentsTab from "./DocumentsTab";
 import ActivityTab from "./ActivityTab";
 import EditDrawer from "./EditDrawer";
 
-import { CalendarDays, CalendarPlus, Mail, MapPin, Phone, } from "lucide-react";
+import { CalendarDays, CalendarPlus, Mail, MapPin, Phone, Trash2  } from "lucide-react";
+
+import { deleteEmployee } from "../../../services/employeeService";
 
 // ── SMALL INFO PILL ───────────────────────────────────────────────────────────
 function InfoItem({ icon, label, value }) {
@@ -41,6 +44,7 @@ export default function ProfilePage({
   emp,
   // onEdit,
   onUpdateEmp,
+  onDeleted,
   // empComp,
   // onUpdateComp,
   // basicPaySets,
@@ -72,6 +76,33 @@ export default function ProfilePage({
         day: "numeric",
       })
     : null;
+  
+   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState(null);
+
+  async function handleDelete() {
+    setDeleting(true);
+    setDeleteError(null);
+    try {
+      await deleteEmployee(emp.id);
+      setShowDeleteConfirm(false);
+      onDeleted?.(emp.id);
+    } catch (err) {
+      console.error("Error deleting employee:", err);
+      setDeleteError(
+        err?.response?.data?.message ||
+          err?.response?.data?.error ||
+          "Failed to delete employee. Please try again."
+      );
+    } finally {
+      setDeleting(false);
+    }
+  }
+
+  // inside the component
+const currentUser = useSelector((s) => s.auth.user);
+const canDelete = currentUser?.id !== emp.id;
 
   return (
     <div className="flex-1 overflow-y-auto">
@@ -163,6 +194,16 @@ export default function ProfilePage({
                 </svg>
                 Edit Profile
               </button>
+
+             {canDelete && (
+  <button
+    onClick={() => setShowDeleteConfirm(true)}
+    className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-white px-4 py-2 text-sm font-medium text-red-600 shadow-sm transition-all duration-200 hover:border-red-300 hover:bg-red-50 hover:shadow cursor-pointer"
+  >
+    <Trash2 size={16} strokeWidth={1.8} />
+    Delete
+  </button>
+)}
             </div>
           </div>
 
@@ -210,8 +251,8 @@ export default function ProfilePage({
             benefitsSets={benefitsSets}
           />
         )} */}
-        {tab === "Leave" && <LeaveTab BADGE={BADGE} />}
-        {tab === "OT / UT" && <OTUTTab BADGE={BADGE} />}
+        {tab === "Leave" && <LeaveTab emp={emp} BADGE={BADGE} />}
+        {tab === "OT / UT" && <OTUTTab emp={emp} BADGE={BADGE} />}
         {tab === "Documents" && <DocumentsTab />}
         {tab === "Activity" && <ActivityTab />}
       </div>
@@ -226,6 +267,68 @@ export default function ProfilePage({
           }}
         />
       )}
+
+      {showDeleteConfirm && (
+  <>
+    <div
+      className="fixed inset-0 z-40"
+      style={{ backgroundColor: "rgba(0,0,0,0.4)" }}
+      onClick={() => !deleting && setShowDeleteConfirm(false)}
+    />
+    <div
+      className="fixed z-50 left-1/2 top-1/2 w-[420px] max-w-[90vw] -translate-x-1/2 -translate-y-1/2 rounded-xl bg-white p-6"
+      style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.25)" }}
+      role="dialog"
+      aria-modal="true"
+    >
+      <h3 className="text-base font-medium text-gray-900">Delete employee?</h3>
+      <p
+        className="mt-2 text-sm text-gray-500"
+        style={{ fontFamily: "system-ui,sans-serif" }}
+      >
+        <span className="font-medium text-gray-800">{fullName}</span> will be
+        removed from the employee list and will no longer be able to sign in.
+      </p>
+
+      {deleteError && (
+        <p
+          className="mt-3 text-xs px-3 py-2 rounded"
+          style={{
+            fontFamily: "system-ui,sans-serif",
+            backgroundColor: "#fef2f2",
+            color: "#dc2626",
+            border: "1px solid #fecaca",
+          }}
+        >
+          {deleteError}
+        </p>
+      )}
+
+      <div className="mt-6 flex justify-end gap-3">
+        <button
+          onClick={() => setShowDeleteConfirm(false)}
+          disabled={deleting}
+          className="px-4 py-2 rounded-lg text-sm cursor-pointer hover:opacity-80"
+          style={{ backgroundColor: "#f3f4f6", color: "#374151", border: "1px solid #e5e7eb" }}
+        >
+          Cancel
+        </button>
+        <button
+          onClick={handleDelete}
+          disabled={deleting}
+          className="px-4 py-2 rounded-lg text-sm font-medium text-white cursor-pointer hover:opacity-90"
+          style={{
+            backgroundColor: "#dc2626",
+            opacity: deleting ? 0.6 : 1,
+            cursor: deleting ? "not-allowed" : "pointer",
+          }}
+        >
+          {deleting ? "Deleting…" : "Delete"}
+        </button>
+      </div>
+    </div>
+  </>
+)}
     </div>
   );
 }

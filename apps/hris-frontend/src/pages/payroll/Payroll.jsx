@@ -69,13 +69,8 @@ export default function Payroll() {
 
   return (
     <div
-<<<<<<< HEAD
-      className="min-h-screen flex flex-col"
-      style={{ fontFamily: FONT, backgroundColor: T.bg, color: T.text }}
-=======
       className="min-h-screen text-[#1c1b18] flex flex-col"
       style={{ fontFamily: "'Georgia',serif", backgroundColor: "#f8f7f3" }}
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
     >
       <div className="flex-1 overflow-hidden flex flex-col">
         {/* Page header */}
@@ -83,13 +78,8 @@ export default function Payroll() {
           <div className="flex items-end justify-between mb-6">
             <div>
               <p
-<<<<<<< HEAD
-                className="text-xs uppercase tracking-widest mb-1"
-                style={{ color: T.textMuted }}
-=======
                 className="text-[#77736a] text-xs uppercase tracking-widest mb-1"
                 style={{ fontFamily: "system-ui,sans-serif" }}
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
               >
                 Payroll
               </p>
@@ -103,29 +93,16 @@ export default function Payroll() {
             <div className="flex items-center gap-2">
               <button
                 onClick={() => setShowSettings(true)}
-<<<<<<< HEAD
-                className="w-10 h-10 rounded flex items-center justify-center cursor-pointer transition hover:brightness-125"
-                style={{
-                  backgroundColor: T.surface,
-                  border: `1px solid ${T.border}`,
-                }}
-=======
                 className="w-10 h-10 rounded flex items-center justify-center hover:opacity-80 transition-opacity"
                 style={{ backgroundColor: "#ffffff", border: "1px solid #dcd8cd" }}
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 title="Payroll Settings"
               >
                 ⚙️
               </button>
               <button
                 onClick={() => setShowRunModal(true)}
-<<<<<<< HEAD
-                className="px-5 py-2.5 rounded text-sm font-medium text-white flex items-center gap-2 cursor-pointer transition hover:brightness-110"
-                style={{ backgroundColor: T.primaryBtn }}
-=======
                 className="px-5 py-2.5 rounded text-sm font-medium bg-[#1c1b18] text-white hover:opacity-80 flex items-center gap-2"
                 style={{ fontFamily: "system-ui,sans-serif" }}
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
               >
                 ▶ Run Payroll
               </button>
@@ -151,34 +128,21 @@ export default function Payroll() {
                 label: "Next Pay Date",
                 value: nextRun?.payDate || "—",
                 sub: nextRun?.period || "",
-<<<<<<< HEAD
-                color: T.primary,
-=======
                 color: "#3b6ea8",
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
               },
               {
                 label: "Last Run",
                 value: fmt(lastRun?.total || 0),
                 sub: lastRun?.period || "",
-<<<<<<< HEAD
-                color: T.green,
-=======
                 color: "#2f7d57",
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
               },
             ].map(({ label, value, sub, color }) => (
               <div
                 key={label}
                 className="rounded-lg p-5 transition-colors"
                 style={{
-<<<<<<< HEAD
-                  backgroundColor: T.surface,
-                  border: `1px solid ${T.border}`,
-=======
                   backgroundColor: "#ffffff",
                   border: "1px solid #e7e4dc",
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 }}
                 onMouseEnter={(e) =>
                   (e.currentTarget.style.backgroundColor = T.surfaceHover)
@@ -188,13 +152,8 @@ export default function Payroll() {
                 }
               >
                 <p
-<<<<<<< HEAD
-                  className="text-xs uppercase tracking-widest mb-2"
-                  style={{ color: T.textMuted }}
-=======
                   className="text-xs uppercase tracking-widest text-[#77736a] mb-2"
                   style={{ fontFamily: "system-ui,sans-serif" }}
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 >
                   {label}
                 </p>
@@ -204,14 +163,10 @@ export default function Payroll() {
                 >
                   {value}
                 </p>
-<<<<<<< HEAD
-                <p className="text-xs" style={{ color: T.textMuted }}>
-=======
                 <p
                   className="text-xs text-[#77736a]"
                   style={{ fontFamily: "system-ui,sans-serif" }}
                 >
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                   {sub}
                 </p>
               </div>
@@ -219,24 +174,6 @@ export default function Payroll() {
           </div>
 
           {/* Tabs */}
-<<<<<<< HEAD
-          <div
-            className="flex gap-2"
-            style={{ borderBottom: `1px solid ${T.border}` }}
-          >
-            {TABS.map((t) => {
-              const active = activeTab === t.key;
-              return (
-                <button
-                  key={t.key}
-                  onClick={() => setActiveTab(t.key)}
-                  className="px-4 py-2.5 text-sm transition-all cursor-pointer hover:text-white"
-                  style={{
-                    color: active ? "#fff" : T.textMuted,
-                    fontWeight: active ? 500 : 400,
-                    borderBottom: active
-                      ? `2px solid ${T.primary}`
-=======
           <div className="flex gap-1">
             {TABS.map((t) => (
               <button
@@ -249,15 +186,14 @@ export default function Payroll() {
                   borderBottom:
                     activeTab === t.key
                       ? "2px solid #fff"
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                       : "2px solid transparent",
                     marginBottom: -1,
                   }}
                 >
                   {t.label}
                 </button>
-              );
-            })}
+              )
+            )}
           </div>
         </div>
 

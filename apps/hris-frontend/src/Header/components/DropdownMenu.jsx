@@ -1,6 +1,16 @@
-/* ---------------- LOCAL CONFIG (no compData dependency) ---------------- */
+import { User, Bell, Settings, LogOut, ChevronRight } from "lucide-react";
 
-// Deterministic avatar background color, cycled by user id
+/* ---------------- THEME (matches Header sidebar) ---------------- */
+const T = {
+  sidebar: "#1F2240",
+  border: "#30324E",
+  hover: "#2B2E50",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  primary: "#579BFC",
+  danger: "#FF6B7A",
+};
+
 const AVATAR_COLORS = [
   "#5a9af0", "#5af07a", "#f0c85a", "#c07af0",
   "#f05a5a", "#f0905a", "#50c8c8", "#d090f0",
@@ -24,24 +34,22 @@ const ROLE_LABELS = {
   employee: "Employee",
 };
 
+// Same tones as AvatarButton; the badge background is the color at low opacity
 const ROLE_COLORS = {
-  super_admin: { bg: "#fdecec", color: "#e02424" },
-  hr_admin: { bg: "#e9f9ee", color: "#1d9a4a" },
-  manager: { bg: "#eaf1fd", color: "#3a6ee0" },
-  employee: { bg: "#fdf3e3", color: "#c98a10" },
+  super_admin: "#FF6B7A",
+  hr_admin: "#4ADE80",
+  manager: "#579BFC",
+  employee: "#FDAB3D",
 };
 
-/* ---------------- ROLE NORMALIZER ---------------- */
 const normalizeRole = (roleTitle) => {
   if (!roleTitle) return "employee";
-
   const map = {
     "Super Admin": "super_admin",
     "HR Admin": "hr_admin",
-    "Manager": "manager",
-    "Employee": "employee",
+    Manager: "manager",
+    Employee: "employee",
   };
-
   return map[roleTitle] || "employee";
 };
 
@@ -55,29 +63,13 @@ export default function DropdownMenu({
   if (!user) return null;
 
   const bg = getAvatarColor(user.id);
-
-  /* 🔥 FIX: unified role key */
   const roleKey = normalizeRole(user.role_title);
-
-  const rc = ROLE_COLORS[roleKey] || {
-    bg: "#f1f1f1",
-    color: "#555",
-  };
+  const roleColor = ROLE_COLORS[roleKey] || T.textMuted;
+  const unread = user.unreadNotifications > 0 ? user.unreadNotifications : 0;
 
   const menuItems = [
     {
-      icon: (
-        <svg
-          width="14"
-          height="14"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="1.5"
-          viewBox="0 0 24 24"
-        >
-          <path d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
-        </svg>
-      ),
+      icon: User,
       label: "My Profile",
       sub: "View and edit your details",
       onClick: () => {
@@ -86,25 +78,14 @@ export default function DropdownMenu({
       },
     },
     {
-      icon: (
-        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-          <path d="M14.857 17.082a23.848 23.848 0 005.454-1.31A8.967 8.967 0 0118 9.75v-.7V9A6 6 0 006 9v.75a8.967 8.967 0 01-2.312 6.022c1.733.64 3.56 1.085 5.455 1.31m5.714 0a24.255 24.255 0 01-5.714 0m5.714 0a3 3 0 11-5.714 0" />
-        </svg>
-      ),
+      icon: Bell,
       label: "Notifications",
-      sub: user.unreadNotifications > 0
-        ? `${user.unreadNotifications} unread`
-        : "All caught up",
-      badge: user.unreadNotifications > 0 ? user.unreadNotifications : null,
+      sub: unread ? `${unread} unread` : "All caught up",
+      badge: unread || null,
       onClick: () => onClose(),
     },
     {
-      icon: (
-        <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-          <path d="M9.594 3.94c.09-.542.56-.94 1.11-.94h2.593c.55 0 1.02.398 1.11.94l.213 1.281c.063.374.313.686.645.87.074.04.147.083.22.127.324.196.72.257 1.075.124l1.217-.456a1.125 1.125 0 011.37.49l1.296 2.247a1.125 1.125 0 01-.26 1.431l-1.003.827c-.293.24-.438.613-.431.992a6.759 6.759 0 010 .255c-.007.378.138.75.43.99l1.005.828c.424.35.534.954.26 1.43l-1.298 2.247a1.125 1.125 0 01-1.369.491l-1.217-.456c-.355-.133-.75-.072-1.076.124a6.57 6.57 0 01-.22.128c-.331.183-.581.495-.644.869l-.213 1.28c-.09.543-.56.941-1.11.941h-2.594c-.55 0-1.02-.398-1.11-.94l-.213-1.281c-.062-.374-.312-.686-.644-.87a6.52 6.52 0 01-.22-.127c-.325-.196-.72-.257-1.076-.124l-1.217.456a1.125 1.125 0 01-1.369-.49l-1.297-2.247a1.125 1.125 0 01.26-1.431l1.004-.827c.292-.24.437-.613.43-.992a6.932 6.932 0 010-.255c.007-.378-.138-.75-.43-.99l-1.004-.828a1.125 1.125 0 01-.26-1.43l1.297-2.247a1.125 1.125 0 011.37-.491l1.216.456c.356.133.751.072 1.076-.124.072-.044.146-.087.22-.128.332-.183.582-.495.644-.869l.214-1.281z" />
-          <path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-        </svg>
-      ),
+      icon: Settings,
       label: "Settings",
       sub: "Account preferences",
       onClick: () => onClose(),
@@ -112,13 +93,21 @@ export default function DropdownMenu({
   ];
 
   return (
-    <div className={`${className} w-72 rounded-xl overflow-hidden bg-white border border-gray-200 shadow-[0_16px_48px_rgba(0,0,0,0.15),0_0_0_1px_rgba(0,0,0,0.03)] z-50`}>
-
+    <div
+      role="menu"
+      className={`${className} z-50 w-72 overflow-hidden rounded-xl border`}
+      style={{
+        backgroundColor: T.sidebar,
+        borderColor: T.border,
+        fontFamily: "inherit",
+        boxShadow: "0 16px 48px rgba(0,0,0,0.5)",
+      }}
+    >
       {/* User header */}
-      <div className="px-4 py-4 border-b border-gray-200">
-        <div className="flex items-center gap-3 mb-3">
+      <div className="border-b px-4 py-4" style={{ borderColor: T.border }}>
+        <div className="mb-3 flex items-center gap-3">
           <div
-            className="w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold shrink-0"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold"
             style={{
               backgroundColor: bg + "28",
               color: bg,
@@ -128,11 +117,14 @@ export default function DropdownMenu({
             {user.avatar_initials || "U"}
           </div>
 
-          <div className="flex-1 min-w-0">
-            <p className="text-sm text-black font-medium truncate">
+          <div className="min-w-0 flex-1">
+            <p
+              className="truncate text-sm font-medium"
+              style={{ color: "#fff" }}
+            >
               {user.first_name || "User"}
             </p>
-            <p className="text-xs text-gray-500 truncate">
+            <p className="truncate text-xs" style={{ color: T.textMuted }}>
               {user.email || "-"}
             </p>
           </div>
@@ -140,89 +132,107 @@ export default function DropdownMenu({
 
         <div className="flex items-center gap-2">
           <span
-            className="text-xs px-2 py-0.5 rounded-full"
+            className="rounded-full px-2 py-0.5 text-xs font-medium"
             style={{
-              backgroundColor: rc.bg,
-              color: rc.color,
+              backgroundColor: roleColor + "22",
+              color: roleColor,
+              border: `1px solid ${roleColor}40`,
             }}
           >
             {ROLE_LABELS[roleKey] || "Employee"}
           </span>
 
-          <span className="text-xs text-gray-500">
-            {user.dept || "-"}
-          </span>
+          {user.dept && (
+            <span className="text-xs" style={{ color: T.textMuted }}>
+              {user.dept}
+            </span>
+          )}
         </div>
       </div>
 
       {/* Menu items */}
-      <div className="py-1.5">
-        {menuItems.map((item, i) => (
+      <div className="p-1.5">
+        {menuItems.map((item) => (
           <button
-            key={i}
+            key={item.label}
+            role="menuitem"
             onClick={item.onClick}
-            className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-all hover:bg-gray-100 focus:outline-none cursor-pointer"
+            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left
+              transition-colors outline-none hover:bg-[#2B2E50] focus-visible:bg-[#2B2E50]"
           >
-            <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-gray-100 text-gray-500 border border-gray-200">
-              {item.icon}
+            <div
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+              style={{
+                backgroundColor: T.hover,
+                border: `1px solid ${T.border}`,
+                color: T.textMuted,
+              }}
+            >
+              <item.icon size={15} strokeWidth={1.8} />
             </div>
 
-            <div className="flex-1 min-w-0">
-              <p className="text-sm text-gray-700 mb-0.5 truncate">
+            <div className="min-w-0 flex-1">
+              <p
+                className="mb-0.5 truncate text-sm leading-none"
+                style={{ color: T.text }}
+              >
                 {item.label}
               </p>
-              <p className={`text-xs truncate ${item.badge ? "text-amber-600" : "text-gray-400"}`}>
+              <p
+                className="truncate text-xs"
+                style={{ color: item.badge ? "#FDAB3D" : T.textMuted }}
+              >
                 {item.sub}
               </p>
             </div>
 
             {item.badge && (
-              <div className="w-5 h-5 rounded-full flex items-center justify-center text-white shrink-0 bg-red-500 text-[9px] font-mono font-bold">
-                {item.badge}
+              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f05a5a] font-mono text-[9px] font-bold text-white">
+                {item.badge > 9 ? "9+" : item.badge}
               </div>
             )}
 
-            <svg
-              className="shrink-0 text-gray-300"
-              width="12"
-              height="12"
-              viewBox="0 0 12 12"
-              fill="none"
-            >
-              <path
-                d="M4.5 2.5L8 6l-3.5 3.5"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
+            <ChevronRight
+              size={14}
+              className="shrink-0"
+              style={{ color: T.border }}
+            />
           </button>
         ))}
       </div>
 
-      <div className="h-px bg-gray-200 mx-4" />
+      <div className="mx-4 h-px" style={{ backgroundColor: T.border }} />
 
       {/* Sign out */}
-      <div className="py-1.5">
+      <div className="p-1.5">
         <button
+          role="menuitem"
           onClick={() => {
             onClose();
             onLogout();
           }}
-          className="w-full flex items-center gap-3 px-4 py-2.5 text-left transition-all hover:bg-red-50 focus:outline-none cursor-pointer"
+          className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left
+            transition-colors outline-none hover:bg-[#FF6B7A]/10 focus-visible:bg-[#FF6B7A]/10"
         >
-          <div className="w-7 h-7 rounded-lg flex items-center justify-center shrink-0 bg-red-50 text-red-500 border border-red-100">
-            <svg width="14" height="14" fill="none" stroke="currentColor" strokeWidth="1.5" viewBox="0 0 24 24">
-              <path d="M15.75 9V5.25A2.25 2.25 0 0013.5 3h-6a2.25 2.25 0 00-2.25 2.25v13.5A2.25 2.25 0 007.5 21h6a2.25 2.25 0 002.25-2.25V15M12 9l-3 3m0 0l3 3m-3-3h12.75" />
-            </svg>
+          <div
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
+            style={{
+              backgroundColor: T.danger + "1A",
+              border: `1px solid ${T.danger}33`,
+              color: T.danger,
+            }}
+          >
+            <LogOut size={15} strokeWidth={1.8} />
           </div>
 
           <div className="flex-1">
-            <p className="text-sm leading-none mb-0.5 text-red-500 font-sans">
+            <p
+              className="mb-0.5 text-sm leading-none"
+              style={{ color: T.danger }}
+            >
               Sign Out
             </p>
-            <p className="text-xs text-gray-500 leading-none font-sans">
+            <p className="text-xs" style={{ color: T.textMuted }}>
               End your current session
             </p>
           </div>

@@ -1,58 +1,5 @@
 import React from "react";
-<<<<<<< HEAD
-import { gross, fmt } from "../../../data/compData";
-
-// ── monday.com-style dark palette (matches the rest of the app) ──
-const T = {
-  surface: "#292F4C",
-  header: "#242945",
-  border: "#3B4268",
-  rowBorder: "#343B5F",
-  text: "#D5D8DF",
-  textMuted: "#9699A6",
-  amber: "#FDAB3D",
-  green: "#00C875",
-};
-
-const FONT = "Figtree, Poppins, system-ui, sans-serif";
-
-// monday-style avatar colors
-const AV = [
-  "#579BFC", "#00C875", "#A25DDC", "#FDAB3D", "#FB275D", "#037F4C",
-  "#CAB641", "#FF7575", "#66CCFF", "#7F5347", "#FF158A", "#9CD326",
-];
-
-function Avatar({ emp, size = 24 }) {
-  const key = String(emp?.id ?? 0);
-  let hash = 0;
-  for (let i = 0; i < key.length; i++) hash = (hash + key.charCodeAt(i)) % 9973;
-  const initials =
-    emp?.avatar ||
-    emp?.name?.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() ||
-    "?";
-  return (
-    <div
-      className="rounded-full flex items-center justify-center font-semibold shrink-0"
-      style={{
-        width: size,
-        height: size,
-        backgroundColor: AV[hash % AV.length],
-        color: "#fff",
-        fontSize: 10,
-      }}
-    >
-      {initials}
-    </div>
-  );
-}
-
-const cardStyle = {
-  backgroundColor: T.surface,
-  border: `1px solid ${T.border}`,
-};
-=======
 import { gross, fmt, Avatar } from "../../../data/compDataLight";
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
 
 export default function TaxDeductionsSection({ employees }) {
   const calcEmployee = (emp) => {
@@ -97,17 +44,6 @@ export default function TaxDeductionsSection({ employees }) {
       style={{ fontFamily: FONT, color: T.text }}
     >
       {/* LEFT TABLE */}
-<<<<<<< HEAD
-      <div className="col-span-2">
-        <div className="rounded-xl overflow-hidden" style={cardStyle}>
-          <div
-            className="px-5 py-4"
-            style={{ borderBottom: `1px solid ${T.border}` }}
-          >
-            <h3 className="text-sm font-medium text-white">
-              Tax & Deductions by Employee
-            </h3>
-=======
       <div className="col-span-2 space-y-5">
         <div
           className="rounded-lg p-5"
@@ -227,7 +163,6 @@ export default function TaxDeductionsSection({ employees }) {
                 })}
               </tbody>
             </table>
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
           </div>
 
           <table className="w-full text-sm">
@@ -336,38 +271,15 @@ export default function TaxDeductionsSection({ employees }) {
 
       {/* RIGHT SUMMARY */}
       <div className="space-y-5">
-<<<<<<< HEAD
-        <div className="rounded-lg p-5" style={cardStyle}>
-          <h3 className="text-sm font-medium text-white mb-4">
-=======
         <div
           className="rounded-lg p-5"
           style={{ backgroundColor: "#ffffff", border: "1px solid #e7e4dc" }}
         >
           <h3 className="text-sm font-normal text-[#1c1b18] mb-4">
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
             Company Tax Summary · Per Period
           </h3>
 
           {[
-<<<<<<< HEAD
-            { label: "Total Gross", value: fmt(totals.gross), color: "#fff" },
-            { label: "Federal Tax", value: fmt(totals.fed), color: T.amber },
-            { label: "Social Security", value: fmt(totals.ss), color: T.amber },
-            { label: "Medicare", value: fmt(totals.med), color: T.amber },
-            { label: "Benefits", value: fmt(totals.ben), color: T.textMuted },
-            { label: "Total Net", value: fmt(totals.net), color: T.green },
-          ].map(({ label, value, color }, i, arr) => (
-            <div
-              key={label}
-              className="flex justify-between py-2.5"
-              style={{
-                borderBottom:
-                  i < arr.length - 1 ? `1px solid ${T.rowBorder}` : "none",
-              }}
-            >
-              <span className="text-sm" style={{ color: T.textMuted }}>
-=======
             { label: "Total Gross", value: fmt(totals.gross), color: "#1c1b18" },
             { label: "Federal Tax", value: fmt(totals.fed), color: "#b7791f" },
             { label: "Social Security", value: fmt(totals.ss), color: "#b7791f" },
@@ -384,7 +296,6 @@ export default function TaxDeductionsSection({ employees }) {
                 className="text-[#77736a] text-sm"
                 style={{ fontFamily: "system-ui,sans-serif" }}
               >
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
                 {label}
               </span>
               <span
@@ -399,21 +310,12 @@ export default function TaxDeductionsSection({ employees }) {
 
         <div
           className="rounded-lg p-4"
-<<<<<<< HEAD
-          style={{
-            backgroundColor: "rgba(87,155,252,0.08)",
-            border: "1px solid rgba(87,155,252,0.25)",
-          }}
-        >
-          <p className="text-xs" style={{ color: T.textMuted }}>
-=======
           style={{ backgroundColor: "#f6f4ee", border: "1px solid #e7e4dc" }}
         >
           <p
             className="text-xs text-[#77736a]"
             style={{ fontFamily: "system-ui,sans-serif" }}
           >
->>>>>>> 6102d169d3d95257ba89ba08efb9cc6dfbfcd83d
             📋 Tax rates are estimates based on employee-set withholding.
             Actual amounts may vary by jurisdiction.
           </p>

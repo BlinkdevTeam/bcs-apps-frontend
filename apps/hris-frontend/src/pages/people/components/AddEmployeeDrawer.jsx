@@ -3,8 +3,24 @@ import { useState } from "react";
 import { createEmployee } from "../../../services/employeeService";
 import { TextInput, Select, DatePicker } from "../../../components/form";
 
+const MIN_PASSWORD_LENGTH = 8;
+
+// Avoids look-alike characters (0/O, 1/l/I) so the password is easy to read out or type
+function generateTempPassword(length = 12) {
+  const chars =
+    "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
+  const bytes = new Uint32Array(length);
+  crypto.getRandomValues(bytes);
+  return Array.from(bytes, (b) => chars[b % chars.length]).join("");
+}
+
 // ── ADD EMPLOYEE DRAWER ───────────────────────────────────────────────────────
-export default function AddEmployeeDrawer({ onClose, onSave, departments, employees }) {
+export default function AddEmployeeDrawer({
+  onClose,
+  onSave,
+  departments,
+  employees,
+}) {
   const [form, setForm] = useState({
     firstName: "",
     middleName: "",
@@ -21,9 +37,12 @@ export default function AddEmployeeDrawer({ onClose, onSave, departments, employ
     joined: "",
     schedule: "",
     empType: "Full-time",
+    password: "",
   });
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
+  const [copied, setCopied] = useState(false);
 
   function set(k, v) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -43,6 +62,17 @@ export default function AddEmployeeDrawer({ onClose, onSave, departments, employ
         : "No head assigned",
       manager_id: dept?.head_id || null,
     }));
+  }
+
+  async function handleCopyPassword() {
+    if (!form.password) return;
+    try {
+      await navigator.clipboard.writeText(form.password);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1500);
+    } catch (err) {
+      console.error("Copy failed:", err);
+    }
   }
 
   async function handleSave() {
@@ -73,6 +103,8 @@ export default function AddEmployeeDrawer({ onClose, onSave, departments, employ
       dob: form.dob ? new Date(form.dob).toISOString().split("T")[0] : null,
       address: form.address || null,
       schedule: form.schedule || null,
+      password: form.password,
+      must_change_password: true,
     };
 
     try {
@@ -91,7 +123,11 @@ export default function AddEmployeeDrawer({ onClose, onSave, departments, employ
     }
   }
 
-  const canSave = form.firstName.trim() && form.lastName.trim() && form.email.trim();
+  const canSave =
+    form.firstName.trim() &&
+    form.lastName.trim() &&
+    form.email.trim() &&
+    form.password.length >= MIN_PASSWORD_LENGTH;
 
   return (
     <>
@@ -228,11 +264,7 @@ export default function AddEmployeeDrawer({ onClose, onSave, departments, employ
               value={form.address}
               onChange={(e) => set("address", e.target.value)}
             />
-            <TextInput
-              label="Manager"
-              value={form.manager}
-              disabled
-            />
+            <TextInput label="Manager" value={form.manager} disabled />
           </div>
           <div className="grid grid-cols-2 gap-4">
             <DatePicker
@@ -253,6 +285,83 @@ export default function AddEmployeeDrawer({ onClose, onSave, departments, employ
             onChange={(e) => set("empType", e.target.value)}
             options={["Full-time", "Part-time", "Contractor", "Intern"]}
           />
+
+          <p
+            className="text-xs uppercase tracking-widest text-gray-500 pt-2 pb-1"
+            style={{
+              fontFamily: "system-ui,sans-serif",
+              borderBottom: "1px solid #e5e7eb",
+            }}
+          >
+            Account Access
+          </p>
+
+          <div>
+            <label
+              className="block text-sm text-gray-700 mb-1.5"
+              style={{ fontFamily: "system-ui,sans-serif" }}
+            >
+              Temporary Password
+            </label>
+
+            <div className="flex gap-2">
+              <input
+                type={showPassword ? "text" : "password"}
+                value={form.password}
+                onChange={(e) => set("password", e.target.value)}
+                placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                autoComplete="new-password"
+                className="flex-1 min-w-0 rounded border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:outline-none focus:border-gray-900"
+                style={{ fontFamily: "system-ui,sans-serif" }}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((s) => !s)}
+                className="px-3 rounded text-xs cursor-pointer hover:opacity-80"
+                style={{
+                  backgroundColor: "#f3f4f6",
+                  color: "#374151",
+                  border: "1px solid #e5e7eb",
+                }}
+              >
+                {showPassword ? "Hide" : "Show"}
+              </button>
+            </div>
+
+            <div className="flex items-center gap-3 mt-2">
+              <button
+                type="button"
+                onClick={() => {
+                  set("password", generateTempPassword());
+                  setShowPassword(true);
+                }}
+                className="text-xs text-blue-600 hover:underline cursor-pointer"
+              >
+                Generate password
+              </button>
+              <button
+                type="button"
+                onClick={handleCopyPassword}
+                disabled={!form.password}
+                className="text-xs text-gray-600 hover:underline cursor-pointer disabled:opacity-40 disabled:no-underline disabled:cursor-not-allowed"
+              >
+                {copied ? "Copied ✓" : "Copy"}
+              </button>
+            </div>
+
+            {form.password && form.password.length < MIN_PASSWORD_LENGTH && (
+              <p className="text-xs mt-1.5" style={{ color: "#dc2626" }}>
+                Password must be at least {MIN_PASSWORD_LENGTH} characters.
+              </p>
+            )}
+            <p
+              className="text-xs text-gray-400 mt-1.5"
+              style={{ fontFamily: "system-ui,sans-serif" }}
+            >
+              The employee will be required to change this on first login. Copy
+              it before saving, because it can't be viewed again afterward.
+            </p>
+          </div>
         </div>
 
         {/* Footer */}

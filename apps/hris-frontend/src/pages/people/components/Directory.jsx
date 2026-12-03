@@ -124,7 +124,7 @@ export default function Directory({
         return (
           (!q ||
             e.name?.toLowerCase().includes(q) ||
-            e.role_title?.toLowerCase().includes(q) ||
+            e.job_title?.toLowerCase().includes(q) ||
             deptName?.toLowerCase().includes(q)) &&
           (deptFilter === "All" || deptName === deptFilter) &&
           (statusFilter === "All" || e.status === statusFilter)
@@ -351,7 +351,7 @@ export default function Directory({
                         </td>
                         <td className="px-5 py-4">
                           <span className="text-sm" style={{ color: T.text }}>
-                            {emp.role_title || "—"}
+                            {emp.job_title || "—"}
                           </span>
                         </td>
                         <td className="px-5 py-4 text-right">
