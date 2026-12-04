@@ -2,7 +2,16 @@ import { useState, useEffect, useCallback } from "react";
 import api from "../../services/api";
 import { ps, Drawer, StatusPill, prettyRange, prettyDateTime, workingDays, todayStr } from "./portalShared";
 
-const EMPTY = { leave_type_id: "", start_date: "", end_date: "", half_day: false, reason: "" };
+const EMPTY = { leave_type_id: "", start_date: "", end_date: "", duration: "full", half_period: "am", reason: "" };
+
+// Same times the server expects (the server sends them as `policy`; these are the fallbacks)
+const DEFAULT_POLICY = { day: ["08:00", "17:00"], half: { am: ["08:00", "12:00"], pm: ["13:00", "17:00"] } };
+const fmt12 = (t) => {
+  if (!t) return "";
+  const h = Number(t.slice(0, 2));
+  return `${((h + 11) % 12) + 1}:${t.slice(3, 5)} ${h < 12 ? "AM" : "PM"}`;
+};
+const span12 = ([from, to]) => `${fmt12(from)} – ${fmt12(to)}`;
 
 export default function LeaveTab() {
   const [data, setData]       = useState(null);
@@ -22,8 +31,12 @@ export default function LeaveTab() {
 
   const set = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value }));
 
-  const days = form.half_day && form.start_date === form.end_date ? 0.5 : workingDays(form.start_date, form.end_date);
+  const policy  = data?.policy || DEFAULT_POLICY;
   const sameDay = form.start_date && form.start_date === form.end_date;
+  const duration = sameDay ? form.duration : "full";      // half day only applies to a single date
+  // The times that will be saved with the request
+  const [startTime, endTime] = duration === "half" ? policy.half[form.half_period] : policy.day;
+  const days = duration === "half" ? 0.5 : workingDays(form.start_date, form.end_date);
   const chosen  = data?.types.find((t) => t.id === form.leave_type_id);
   // Days available on the start date: monthly types earn per_month on the 1st of each month
   const availableAt = (() => {
@@ -49,7 +62,9 @@ export default function LeaveTab() {
     try {
       await api.post("/portal/leave-requests", {
         leave_type_id: form.leave_type_id, start_date: form.start_date, end_date: form.end_date,
-        half_day: form.half_day && sameDay, reason: form.reason,
+        half_day: duration === "half",
+        start_time: startTime, end_time: endTime,
+        reason: form.reason,
       });
       await load();
       setOpen(false);
@@ -136,18 +151,42 @@ export default function LeaveTab() {
             </div>
           </div>
 
-          <div style={{ display: "flex", alignItems: "center", gap: 18, margin: "14px 0 4px", flexWrap: "wrap" }}>
-            <label style={{ fontSize: 12, color: sameDay ? "#ddd" : "#666", display: "flex", alignItems: "center", gap: 7, cursor: sameDay ? "pointer" : "default" }}>
-              <input type="checkbox" disabled={!sameDay} checked={form.half_day && sameDay} onChange={set("half_day")} />
-              Half day
-            </label>
-            {form.start_date && form.end_date && (
-              <span style={{ fontSize: 12, color: days === 0 ? "#f87171" : "#a5a5a5" }}>
-                {days === 0 ? "No working days in that range (weekends are not counted)" : `${days} working day${days === 1 ? "" : "s"}`}
-                {availableAt !== null && days > availableAt ? ` · you would only have ${availableAt} available${chosen.accrual === "monthly" ? " by then" : ""}` : ""}
-              </span>
-            )}
-          </div>
+          {sameDay && (
+            <div style={{ marginTop: 14 }}>
+              <label style={ps.label}>How much of the day</label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {[["full", "Whole day"], ["half", "Half day"]].map(([v, label]) => (
+                  <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, duration: v }))}
+                    style={{ ...ps.ghostBtn, ...(duration === v ? { background: "#fff", color: "#111", borderColor: "#fff" } : {}) }}>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {duration === "half" && (
+            <div style={{ marginTop: 12 }}>
+              <label style={ps.label}>Which half</label>
+              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
+                {[["am", "Morning"], ["pm", "Afternoon"]].map(([v, label]) => (
+                  <button key={v} type="button" onClick={() => setForm((f) => ({ ...f, half_period: v }))}
+                    style={{ ...ps.ghostBtn, ...(form.half_period === v ? { background: "#fff", color: "#111", borderColor: "#fff" } : {}) }}>
+                    {label} · {span12(policy.half[v])}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {form.start_date && form.end_date && (
+            <div style={{ fontSize: 12, marginTop: 12, color: days === 0 ? "#f87171" : "#a5a5a5" }}>
+              {days === 0
+                ? "No working days in that range (weekends are not counted)"
+                : `${days} working day${days === 1 ? "" : "s"} · ${span12([startTime, endTime])}${duration === "full" ? " each day" : ""}`}
+              {availableAt !== null && days > availableAt ? ` · you would only have ${availableAt} available${chosen.accrual === "monthly" ? " by then" : ""}` : ""}
+            </div>
+          )}
 
           <div style={{ marginTop: 14 }}>
             <label style={ps.label}>Reason <span style={{ color: "#666" }}>(optional)</span></label>
@@ -180,7 +219,10 @@ export default function LeaveTab() {
               {data.requests.map((r) => (
                 <tr key={r.id}>
                   <td style={ps.td}>{r.leave_type}</td>
-                  <td style={{ ...ps.td, whiteSpace: "nowrap" }}>{prettyRange(r.start_date, r.end_date)}</td>
+                  <td style={{ ...ps.td, whiteSpace: "nowrap" }}>
+                    {prettyRange(r.start_date, r.end_date)}
+                    {r.start_time && r.end_time && <div style={{ fontSize: 11, color: "#8a8a8a" }}>{fmt12(r.start_time)} – {fmt12(r.end_time)}</div>}
+                  </td>
                   <td style={ps.td}>{r.total_days}</td>
                   <td style={{ ...ps.td, color: "#a5a5a5", maxWidth: 240 }}>{r.reason || "—"}</td>
                   <td style={ps.td}><StatusPill status={r.status} /></td>
