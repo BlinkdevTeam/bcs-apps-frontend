@@ -28,7 +28,7 @@ export default function AddEmployeeDrawer({
     email: "",
     phone: "",
     dob: "",
-    role: "",
+    jobTitle: "",
     dept: "",
     department_id: null,
     address: "",
@@ -94,7 +94,7 @@ export default function AddEmployeeDrawer({
         `${form.firstName?.[0] || ""}${form.lastName?.[0] || ""}`.toUpperCase() ||
         "??",
       department_id: form.department_id,
-      role_title: form.role,
+      job_title: form.jobTitle,
       employment_type: form.empType,
       status: "active",
       hire_date,
@@ -248,8 +248,8 @@ export default function AddEmployeeDrawer({
           <TextInput
             label="Job Title"
             placeholder="Senior Engineer"
-            value={form.role}
-            onChange={(e) => set("role", e.target.value)}
+            value={form.jobTitle}
+            onChange={(e) => set("jobTitle", e.target.value)}
           />
           <Select
             label="Department"
