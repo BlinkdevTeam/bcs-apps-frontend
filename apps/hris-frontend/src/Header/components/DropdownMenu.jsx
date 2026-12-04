@@ -65,7 +65,7 @@ export default function DropdownMenu({
   const bg = getAvatarColor(user.id);
   const roleKey = normalizeRole(user.role_title);
   const roleColor = ROLE_COLORS[roleKey] || T.textMuted;
-  const unread = user.unreadNotifications > 0 ? user.unreadNotifications : 0;
+  // const unread = user.unreadNotifications > 0 ? user.unreadNotifications : 0;
 
   const menuItems = [
     {
@@ -77,19 +77,19 @@ export default function DropdownMenu({
         onViewProfile(user);
       },
     },
-    {
-      icon: Bell,
-      label: "Notifications",
-      sub: unread ? `${unread} unread` : "All caught up",
-      badge: unread || null,
-      onClick: () => onClose(),
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      sub: "Account preferences",
-      onClick: () => onClose(),
-    },
+    // {
+    //   icon: Bell,
+    //   label: "Notifications",
+    //   sub: unread ? `${unread} unread` : "All caught up",
+    //   badge: unread || null,
+    //   onClick: () => onClose(),
+    // },
+    // {
+    //   icon: Settings,
+    //   label: "Settings",
+    //   sub: "Account preferences",
+    //   onClick: () => onClose(),
+    // },
   ];
 
   return (
