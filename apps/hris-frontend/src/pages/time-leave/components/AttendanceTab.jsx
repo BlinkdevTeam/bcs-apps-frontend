@@ -1,6 +1,5 @@
 import React, { useState, useEffect, useCallback } from "react";
 import {
-  Search,
   Pencil,
   Trash2,
   Plus,
@@ -11,6 +10,7 @@ import {
   CalendarX2,
   Users,
   UserCheck,
+  UserX,
   AlertTriangle,
 } from "lucide-react";
 import api from "../leaveApi";
@@ -45,6 +45,19 @@ const hrs = (v) => (v === null || v === undefined ? "—" : `${Math.round(v * 10
 
 const initials = (name = "") =>
   name.split(" ").filter(Boolean).slice(0, 2).map((p) => p[0]).join("").toUpperCase() || "?";
+
+const STATUS = {
+  present: { label: "Present", color: T.success },
+  remote: { label: "Remote", color: T.primary },
+  late: { label: "Late", color: T.warning },
+  absent: { label: "Absent", color: T.danger },
+  on_leave: { label: "On leave", color: T.textMuted },
+  incomplete: { label: "Incomplete", color: T.warning },
+};
+const statusOf = (s) => STATUS[s] || STATUS.incomplete;
+// absent and on-leave days have no times, so blanks there are expected
+const noTimes = (s) => s === "absent" || s === "on_leave";
+const TIME_KEYS = ["time_in", "break_out", "break_in", "time_out"];
 
 const fieldStyle = {
   backgroundColor: T.surface,
@@ -102,6 +115,15 @@ function Label({ children }) {
   );
 }
 
+// One time cell: the value, a dash when blank, or "missing" when it should exist
+function TimeCell({ value, missing }) {
+  return (
+    <td className="px-4 py-3 text-xs" style={{ ...MONO, color: !value && missing ? T.warning : T.text }}>
+      {value || (missing ? "missing" : "—")}
+    </td>
+  );
+}
+
 // ── DRAWER ────────────────────────────────────────────────────────────────────
 function Drawer({ record, employees, onClose, onSaved }) {
   const editing = !!record?.id;
@@ -109,6 +131,8 @@ function Drawer({ record, employees, onClose, onSaved }) {
     employee_id: record?.employee_id || "",
     date: record?.date || iso(new Date()),
     time_in: record?.time_in || "",
+    break_out: record?.break_out || "",
+    break_in: record?.break_in || "",
     time_out: record?.time_out || "",
     remarks: record?.remarks || "",
     reason: "",
@@ -121,14 +145,20 @@ function Drawer({ record, employees, onClose, onSaved }) {
     setSaving(true);
     setErr("");
     try {
-      if (editing)
+      if (editing) {
+        // send only the times that were changed, so a remark-only edit never needs a reason
+        const changed = {};
+        TIME_KEYS.forEach((k) => {
+          if ((form[k] || "") !== (record[k] || "")) changed[k] = form[k];
+        });
         await api.patch(`/api/attendance/${record.id}`, {
-          time_in: form.time_in,
-          time_out: form.time_out,
+          ...changed,
           remarks: form.remarks,
           reason: form.reason,
         });
-      else await api.post("/api/attendance", form);
+      } else {
+        await api.post("/api/attendance", form);
+      }
       onSaved();
     } catch (e) {
       setErr(e.response?.data?.message || "Could not save.");
@@ -138,6 +168,12 @@ function Drawer({ record, employees, onClose, onSaved }) {
   }
 
   const input = `w-full ${fieldClass}`;
+  const timeField = (key, label) => (
+    <div>
+      <Label>{label}</Label>
+      <input type="time" value={form[key]} onChange={set(key)} className={input} style={fieldStyle} />
+    </div>
+  );
 
   return (
     <>
@@ -198,14 +234,10 @@ function Drawer({ record, employees, onClose, onSaved }) {
         />
 
         <div className="grid grid-cols-2 gap-3">
-          <div>
-            <Label>Time in</Label>
-            <input type="time" value={form.time_in} onChange={set("time_in")} className={input} style={fieldStyle} />
-          </div>
-          <div>
-            <Label>Time out</Label>
-            <input type="time" value={form.time_out} onChange={set("time_out")} className={input} style={fieldStyle} />
-          </div>
+          {timeField("time_in", "Time in")}
+          {timeField("time_out", "Time out")}
+          {timeField("break_out", "Break out")}
+          {timeField("break_in", "Break in")}
         </div>
 
         <Label>Remarks (optional)</Label>
@@ -218,7 +250,7 @@ function Drawer({ record, employees, onClose, onSaved }) {
               value={form.reason}
               onChange={set("reason")}
               maxLength={255}
-              placeholder="e.g. Forgot to time out"
+              placeholder="Required when you change a time. e.g. Forgot to time out"
               className={input}
               style={fieldStyle}
             />
@@ -266,7 +298,7 @@ export default function AttendanceTab() {
   const [error, setError] = useState("");
   const [open, setOpen] = useState(null); // record id whose scans are showing
   const [scans, setScans] = useState({}); // record id -> list of scans
-  const [drawer, setDrawer] = useState(null); // null | "new" | record
+  const [drawer, setDrawer] = useState(null); // null | {} (new) | record
 
   const load = useCallback(() => {
     api
@@ -323,9 +355,13 @@ export default function AttendanceTab() {
   }
 
   const records = data?.records || [];
-  const present = records.filter((r) => r.status === "present").length;
+  const present = records.filter((r) => ["present", "remote", "late"].includes(r.status)).length;
+  const away = records.filter((r) => noTimes(r.status)).length;
   const incomplete = records.filter((r) => r.status === "incomplete").length;
-  const columns = ["Employee", "Date", "Time in", "Time out", "Worked", "Scans", "Status", "Remarks", ""];
+  const columns = [
+    "Employee", "Date", "Time in", "Break out", "Break in", "Time out",
+    "Break", "Worked", "Scans", "Status", "Remarks", "",
+  ];
 
   return (
     <div>
@@ -373,9 +409,10 @@ export default function AttendanceTab() {
       </div>
 
       {/* Stats */}
-      <div className="mb-4 grid grid-cols-3 gap-4">
+      <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
         <StatCard icon={Users} label="Records" value={records.length} color={T.primary} />
-        <StatCard icon={UserCheck} label="Present" value={present} color={T.success} />
+        <StatCard icon={UserCheck} label="Present, late or remote" value={present} color={T.success} />
+        <StatCard icon={UserX} label="Absent or on leave" value={away} color={T.danger} />
         <StatCard icon={AlertTriangle} label="Missing time-out" value={incomplete} color={T.warning} />
       </div>
 
@@ -427,7 +464,7 @@ export default function AttendanceTab() {
             <tbody>
               {records.length === 0 && (
                 <tr>
-                  <td colSpan={9} className="px-4 py-14 text-center">
+                  <td colSpan={columns.length} className="px-4 py-14 text-center">
                     <div className="flex flex-col items-center gap-3">
                       <div
                         className="flex h-12 w-12 items-center justify-center rounded-full"
@@ -454,14 +491,16 @@ export default function AttendanceTab() {
 
               {records.map((r) => {
                 const isOpen = open === r.id;
-                const missing = !r.time_out;
+                const st = statusOf(r.status);
+                const away = noTimes(r.status);
+                const accent = ["present", "remote"].includes(r.status) ? "transparent" : st.color;
                 return (
                   <React.Fragment key={r.id}>
                     <tr
                       className="transition-colors hover:bg-[#2B2E50]"
                       style={{
                         borderTop: `1px solid ${T.border}`,
-                        boxShadow: `inset 3px 0 0 ${r.status === "present" ? "transparent" : T.warning}`,
+                        boxShadow: `inset 3px 0 0 ${accent}`,
                       }}
                     >
                       {/* Employee */}
@@ -491,14 +530,18 @@ export default function AttendanceTab() {
                       <td className="whitespace-nowrap px-4 py-3" style={{ color: T.text }}>
                         {prettyDate(r.date)}
                       </td>
-                      <td className="px-4 py-3 text-xs" style={{ ...MONO, color: T.text }}>
-                        {r.time_in || "—"}
-                      </td>
-                      <td
-                        className="px-4 py-3 text-xs"
-                        style={{ ...MONO, color: missing ? T.warning : T.text }}
-                      >
-                        {r.time_out || "missing"}
+
+                      <TimeCell value={r.time_in} />
+                      <TimeCell value={r.break_out} />
+                      {/* a break that started but never ended is flagged */}
+                      <TimeCell value={r.break_in} missing={!!r.break_out && !r.break_in} />
+                      <TimeCell value={r.time_out} missing={!away && !r.time_out} />
+
+                      <td className="px-4 py-3 text-xs" style={{ ...MONO, color: T.textMuted }}>
+                        {r.break_mins != null ? `${r.break_mins}m` : "—"}
+                        {r.break_assumed && (
+                          <span title="No break scans. The standard break was deducted."> (std)</span>
+                        )}
                       </td>
                       <td className="px-4 py-3 text-xs font-medium text-white" style={MONO}>
                         {hrs(r.worked_hours)}
@@ -528,9 +571,7 @@ export default function AttendanceTab() {
 
                       {/* Status */}
                       <td className="whitespace-nowrap px-4 py-3">
-                        <Pill color={r.status === "present" ? T.success : T.warning}>
-                          {r.status === "present" ? "Present" : "Incomplete"}
-                        </Pill>
+                        <Pill color={st.color}>{st.label}</Pill>
                         {r.corrected_by && (
                           <span className="ml-2">
                             <Pill
@@ -577,7 +618,7 @@ export default function AttendanceTab() {
                     {/* Expanded scans */}
                     {isOpen && (
                       <tr style={{ backgroundColor: T.page + "80" }}>
-                        <td colSpan={9} className="px-6 py-4">
+                        <td colSpan={columns.length} className="px-6 py-4">
                           <p className="mb-2 text-xs" style={{ color: T.textMuted }}>
                             All scans on {prettyDate(r.date)}. The first is the time in and the last is the time out.
                           </p>
@@ -621,9 +662,10 @@ export default function AttendanceTab() {
       )}
 
       <p className="mt-3 text-xs leading-relaxed" style={{ color: T.textMuted }}>
-        Worked = time-out minus time-in, less a {data?.break_hours ?? 1}h break on days longer than 5 hours. Every scan
-        is kept. The first scan of the day is the time in and the last is the time out (at least 5 minutes later).
-        Admins can correct a day, with a reason. Late and absent are not tracked yet.
+        Worked = time out minus time in, less the recorded break. When no break was recorded, a{" "}
+        {data?.break_hours ?? 1}h break is deducted on days longer than 5 hours. Every scan is kept. The status shown
+        is the one saved on each record. A day with a time in but no time out shows as incomplete. Admins can correct
+        a day, with a reason.
       </p>
 
       {drawer && (

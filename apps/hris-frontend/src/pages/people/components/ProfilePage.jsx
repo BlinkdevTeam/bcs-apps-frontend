@@ -1,25 +1,32 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSelector } from "react-redux";
 
-import OverviewTab from "./OverviewTab";
-import EmployeeCompensationTab from "./EmployeeCompensationTab";
 import LeaveTab from "./LeaveTab";
 import OTUTTab from "./OtUtTab";
 import DocumentsTab from "./DocumentsTab";
-// import ActivityTab from "./ActivityTab";
+import DetailsTab from "./DetailsTab";
+import EmployeeAttendanceTab from "./EmployeeAttendanceTab";
 import EditDrawer from "./EditDrawer";
+import { fmtDate, tenure, typeLabel, statusLabel } from "../../../utils/profileUtils";
 
 import {
+  Building2,
   CalendarDays,
   CalendarPlus,
+  Briefcase,
   Mail,
   MapPin,
   Pencil,
   Phone,
   Trash2,
+  UserRound,
 } from "lucide-react";
 
-import { deleteEmployee } from "../../../services/employeeService";
+import {
+  deleteEmployee,
+  getEmployeeById,
+} from "../../../services/employeeService";
+import { getDepartments } from "../../../services/departmentService";
 
 // ── THEME (monday.com dark, matches sidebar/dashboard) ───────────────────────
 const T = {
@@ -44,7 +51,7 @@ const STATUS_COLORS = {
 };
 
 // ── SMALL INFO PILL ───────────────────────────────────────────────────────────
-function InfoItem({ icon, label, value }) {
+function InfoItem({ icon, label, value, sub }) {
   if (!value) return null;
 
   return (
@@ -75,6 +82,12 @@ function InfoItem({ icon, label, value }) {
         >
           {value}
         </p>
+
+        {sub && (
+          <p className="text-xs" style={{ color: T.textMuted }}>
+            {sub}
+          </p>
+        )}
       </div>
     </div>
   );
@@ -83,39 +96,63 @@ function InfoItem({ icon, label, value }) {
 // ── PROFILE PAGE ──────────────────────────────────────────────────────────────
 export default function ProfilePage({
   emp,
-  // onEdit,
   onUpdateEmp,
   onDeleted,
-  // empComp,
-  // onUpdateComp,
-  // basicPaySets,
-  // contributionSets,
-  // benefitsSets,
   BADGE,
 }) {
   const [showEditDrawer, setShowEditDrawer] = useState(false);
-  const TABS = [
-    // "Overview",
-    // "Compensation",
-    "Leave",
-    "OT / UT",
-    "Documents",
-    // "Activity",
-  ];
-  const [tab, setTab] = useState("Leave");
+  const TABS = ["Details", "Attendance", "Leave", "OT / UT", "Documents"];
+  const [tab, setTab] = useState("Details");
 
   const fullName =
     emp.name || `${emp.first_name || ""} ${emp.last_name || ""}`.trim();
 
-  const hireDateLabel = emp.hire_date
-    ? new Date(emp.hire_date).toLocaleDateString("en-US", {
-        year: "numeric",
-        month: "short",
-        day: "numeric",
-      })
+  const statusText = statusLabel(emp.status);
+  const statusColor = STATUS_COLORS[statusText] || T.textMuted;
+
+  // Department and manager names. Use what the API already sent, otherwise look them up.
+  const hasDeptName =
+    emp.department?.id === emp.department_id && emp.department?.name;
+  const hasManager = emp.manager?.id === emp.manager_id && emp.manager;
+  const [lookups, setLookups] = useState({ dept: null, manager: null });
+
+  useEffect(() => {
+    let alive = true;
+    (async () => {
+      const out = { dept: null, manager: null };
+      try {
+        if (!hasDeptName && !emp.dept && emp.department_id) {
+          const r = await getDepartments();
+          const list = Array.isArray(r.data) ? r.data : [];
+          out.dept = list.find((d) => d.id === emp.department_id)?.name || null;
+        }
+        if (!hasManager && emp.manager_id) {
+          const r = await getEmployeeById(emp.manager_id);
+          out.manager = [r.data.first_name, r.data.last_name]
+            .filter(Boolean)
+            .join(" ");
+        }
+      } catch {
+        // the names simply stay blank
+      }
+      if (alive) setLookups(out);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [emp.department_id, emp.manager_id, emp.dept, hasDeptName, hasManager]);
+
+  const deptName = emp.department_id
+    ? hasDeptName || emp.dept || lookups.dept
+    : null;
+  const managerName = emp.manager_id
+    ? hasManager
+      ? `${emp.manager.first_name} ${emp.manager.last_name}`
+      : lookups.manager
     : null;
 
-  const statusColor = STATUS_COLORS[emp.status] || T.textMuted;
+  const hireDateLabel = fmtDate(emp.hire_date);
+  const timeWithCompany = tenure(emp.hire_date, emp.end_date);
 
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [deleting, setDeleting] = useState(false);
@@ -193,13 +230,13 @@ export default function ProfilePage({
                       border: `1px solid ${statusColor}40`,
                     }}
                   >
-                    {emp.status}
+                    {statusText}
                   </span>
                 </div>
 
                 <p className="mt-1 text-sm" style={{ color: T.text }}>
-                  {emp.role_title || "No job title set"}
-                  {emp.dept ? ` · ${emp.dept}` : ""}
+                  {emp.job_title || "No job title set"}
+                  {deptName ? ` · ${deptName}` : ""}
                 </p>
 
                 {emp.employee_code && (
@@ -208,6 +245,7 @@ export default function ProfilePage({
                     style={{ color: T.textMuted }}
                   >
                     {emp.employee_code}
+                    {emp.role_title ? ` · Role: ${emp.role_title}` : ""}
                   </p>
                 )}
               </div>
@@ -246,14 +284,22 @@ export default function ProfilePage({
 
           {/* Quick info strip */}
           <div
-            className="mt-6 grid grid-cols-2 gap-x-6 gap-y-4 pt-6 md:grid-cols-3 lg:grid-cols-5"
+            className="mt-6 grid grid-cols-2 gap-x-6 gap-y-5 pt-6 md:grid-cols-3 lg:grid-cols-4"
             style={{ borderTop: `1px solid ${T.border}` }}
           >
             <InfoItem icon={<Mail size={16} strokeWidth={1.8} />} label="Email" value={emp.email} />
             <InfoItem icon={<Phone size={16} strokeWidth={1.8} />} label="Phone" value={emp.phone} />
             <InfoItem icon={<MapPin size={16} strokeWidth={1.8} />} label="Address" value={emp.address} />
             <InfoItem icon={<CalendarDays size={16} strokeWidth={1.8} />} label="Schedule" value={emp.schedule} />
-            <InfoItem icon={<CalendarPlus size={16} strokeWidth={1.8} />} label="Hire Date" value={hireDateLabel} />
+            <InfoItem icon={<Building2 size={16} strokeWidth={1.8} />} label="Department" value={deptName} />
+            <InfoItem icon={<UserRound size={16} strokeWidth={1.8} />} label="Reports to" value={managerName} />
+            <InfoItem icon={<Briefcase size={16} strokeWidth={1.8} />} label="Employment type" value={typeLabel(emp.employment_type)} />
+            <InfoItem
+              icon={<CalendarPlus size={16} strokeWidth={1.8} />}
+              label="Hire Date"
+              value={hireDateLabel}
+              sub={timeWithCompany}
+            />
           </div>
         </div>
 
@@ -284,22 +330,13 @@ export default function ProfilePage({
       </div>
 
       <div className="px-8 py-6">
-        {/* {tab === "Overview" && <OverviewTab emp={emp} />} */}
-        {/* {tab === "Compensation" && (
-          <EmployeeCompensationTab
-            emp={emp}
-            onUpdateEmp={onUpdateEmp}
-            empComp={empComp}
-            onUpdateComp={onUpdateComp}
-            basicPaySets={basicPaySets}
-            contributionSets={contributionSets}
-            benefitsSets={benefitsSets}
-          />
-        )} */}
+        {tab === "Details" && (
+          <DetailsTab emp={emp} deptName={deptName} managerName={managerName} />
+        )}
+        {tab === "Attendance" && <EmployeeAttendanceTab emp={emp} />}
         {tab === "Leave" && <LeaveTab emp={emp} BADGE={BADGE} />}
         {tab === "OT / UT" && <OTUTTab emp={emp} BADGE={BADGE} />}
         {tab === "Documents" && <DocumentsTab emp={emp} />}
-        {/* {tab === "Activity" && <ActivityTab />} */}
       </div>
 
       {showEditDrawer && (
