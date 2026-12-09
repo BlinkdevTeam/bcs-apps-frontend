@@ -300,6 +300,10 @@ export default function AttendanceTab() {
   const [scans, setScans] = useState({}); // record id -> list of scans
   const [drawer, setDrawer] = useState(null); // null | {} (new) | record
 
+  const today = iso(new Date());
+  const isToday = from === today && to === today;
+  const isLast30 = from === daysAgo(30) && to === today;
+
   const load = useCallback(() => {
     api
       .get("/api/attendance", { params: { from, to, employee_id: empId || undefined } })
@@ -367,6 +371,34 @@ export default function AttendanceTab() {
     <div>
       {/* Filters */}
       <div className="mb-4 flex flex-wrap items-center gap-2">
+        <button
+          onClick={() => {
+            setFrom(today);
+            setTo(today);
+          }}
+          className="cursor-pointer rounded-lg px-3.5 py-2 text-sm font-medium transition-colors hover:brightness-110"
+          style={{
+            backgroundColor: isToday ? T.primary : T.surface,
+            color: isToday ? "#fff" : T.text,
+            border: `1px solid ${isToday ? T.primary : T.border}`,
+          }}
+        >
+          Today
+        </button>
+        <button
+          onClick={() => {
+            setFrom(daysAgo(30));
+            setTo(today);
+          }}
+          className="cursor-pointer rounded-lg px-3.5 py-2 text-sm font-medium transition-colors hover:brightness-110"
+          style={{
+            backgroundColor: isLast30 ? T.primary : T.surface,
+            color: isLast30 ? "#fff" : T.text,
+            border: `1px solid ${isLast30 ? T.primary : T.border}`,
+          }}
+        >
+          Last 30 days
+        </button>
         <input
           type="date"
           value={from}
