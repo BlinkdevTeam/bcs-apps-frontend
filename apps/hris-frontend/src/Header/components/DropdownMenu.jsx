@@ -1,9 +1,10 @@
-import { User, Bell, Settings, LogOut, ChevronRight } from "lucide-react";
+import { User, LogOut, ChevronRight } from "lucide-react";
 
 /* ---------------- THEME (matches Header sidebar) ---------------- */
 const T = {
   sidebar: "#1F2240",
-  border: "#30324E",
+  surface: "#292F4C",
+  border: "#3A3E5E",
   hover: "#2B2E50",
   text: "#D5D8DF",
   textMuted: "#9699A6",
@@ -34,7 +35,6 @@ const ROLE_LABELS = {
   employee: "Employee",
 };
 
-// Same tones as AvatarButton; the badge background is the color at low opacity
 const ROLE_COLORS = {
   super_admin: "#FF6B7A",
   hr_admin: "#4ADE80",
@@ -53,6 +53,8 @@ const normalizeRole = (roleTitle) => {
   return map[roleTitle] || "employee";
 };
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
 export default function DropdownMenu({
   user,
   onClose,
@@ -65,7 +67,10 @@ export default function DropdownMenu({
   const bg = getAvatarColor(user.id);
   const roleKey = normalizeRole(user.role_title);
   const roleColor = ROLE_COLORS[roleKey] || T.textMuted;
-  const unread = user.unreadNotifications > 0 ? user.unreadNotifications : 0;
+
+  // Only show a real department name, never a raw id
+  const deptRaw = user.department_name || user.dept;
+  const dept = deptRaw && !UUID_RE.test(String(deptRaw)) ? deptRaw : null;
 
   const menuItems = [
     {
@@ -76,19 +81,6 @@ export default function DropdownMenu({
         onClose();
         onViewProfile(user);
       },
-    },
-    {
-      icon: Bell,
-      label: "Notifications",
-      sub: unread ? `${unread} unread` : "All caught up",
-      badge: unread || null,
-      onClick: () => onClose(),
-    },
-    {
-      icon: Settings,
-      label: "Settings",
-      sub: "Account preferences",
-      onClick: () => onClose(),
     },
   ];
 
@@ -104,24 +96,27 @@ export default function DropdownMenu({
       }}
     >
       {/* User header */}
-      <div className="border-b px-4 py-4" style={{ borderColor: T.border }}>
-        <div className="mb-3 flex items-center gap-3">
+      <div
+        className="px-4 pb-4 pt-4"
+        style={{
+          borderBottom: `1px solid ${T.border}`,
+          background: `linear-gradient(180deg, ${T.surface} 0%, ${T.sidebar} 100%)`,
+        }}
+      >
+        <div className="flex items-center gap-3">
           <div
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-sm font-bold"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-sm font-bold"
             style={{
               backgroundColor: bg + "28",
               color: bg,
-              border: `2px solid ${bg}40`,
+              border: `2px solid ${bg}50`,
             }}
           >
             {user.avatar_initials || "U"}
           </div>
 
           <div className="min-w-0 flex-1">
-            <p
-              className="truncate text-sm font-medium"
-              style={{ color: "#fff" }}
-            >
+            <p className="truncate text-sm font-semibold text-white">
               {user.first_name || "User"}
             </p>
             <p className="truncate text-xs" style={{ color: T.textMuted }}>
@@ -130,21 +125,29 @@ export default function DropdownMenu({
           </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="mt-3 flex flex-wrap items-center gap-2">
           <span
-            className="rounded-full px-2 py-0.5 text-xs font-medium"
+            className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium"
             style={{
               backgroundColor: roleColor + "22",
               color: roleColor,
               border: `1px solid ${roleColor}40`,
             }}
           >
+            <span
+              className="h-1.5 w-1.5 rounded-full"
+              style={{ backgroundColor: roleColor }}
+            />
             {ROLE_LABELS[roleKey] || "Employee"}
           </span>
 
-          {user.dept && (
-            <span className="text-xs" style={{ color: T.textMuted }}>
-              {user.dept}
+          {dept && (
+            <span
+              className="min-w-0 truncate text-xs"
+              style={{ color: T.textMuted }}
+              title={dept}
+            >
+              {dept}
             </span>
           )}
         </div>
@@ -157,13 +160,13 @@ export default function DropdownMenu({
             key={item.label}
             role="menuitem"
             onClick={item.onClick}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left
-              transition-colors outline-none hover:bg-[#2B2E50] focus-visible:bg-[#2B2E50]"
+            className="group flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left
+              outline-none transition-colors hover:bg-[#2B2E50] focus-visible:bg-[#2B2E50]"
           >
             <div
               className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
               style={{
-                backgroundColor: T.hover,
+                backgroundColor: T.surface,
                 border: `1px solid ${T.border}`,
                 color: T.textMuted,
               }}
@@ -172,36 +175,25 @@ export default function DropdownMenu({
             </div>
 
             <div className="min-w-0 flex-1">
-              <p
-                className="mb-0.5 truncate text-sm leading-none"
-                style={{ color: T.text }}
-              >
+              <p className="truncate text-sm font-medium" style={{ color: T.text }}>
                 {item.label}
               </p>
-              <p
-                className="truncate text-xs"
-                style={{ color: item.badge ? "#FDAB3D" : T.textMuted }}
-              >
+              <p className="mt-0.5 truncate text-xs" style={{ color: T.textMuted }}>
                 {item.sub}
               </p>
             </div>
 
-            {item.badge && (
-              <div className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#f05a5a] font-mono text-[9px] font-bold text-white">
-                {item.badge > 9 ? "9+" : item.badge}
-              </div>
-            )}
-
             <ChevronRight
               size={14}
-              className="shrink-0"
-              style={{ color: T.border }}
+              strokeWidth={1.8}
+              className="shrink-0 transition-transform group-hover:translate-x-0.5"
+              style={{ color: T.textMuted }}
             />
           </button>
         ))}
       </div>
 
-      <div className="mx-4 h-px" style={{ backgroundColor: T.border }} />
+      <div className="mx-3 h-px" style={{ backgroundColor: T.border }} />
 
       {/* Sign out */}
       <div className="p-1.5">
@@ -212,7 +204,7 @@ export default function DropdownMenu({
             onLogout();
           }}
           className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2.5 py-2 text-left
-            transition-colors outline-none hover:bg-[#FF6B7A]/10 focus-visible:bg-[#FF6B7A]/10"
+            outline-none transition-colors hover:bg-[#FF6B7A]/10 focus-visible:bg-[#FF6B7A]/10"
         >
           <div
             className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
@@ -225,14 +217,11 @@ export default function DropdownMenu({
             <LogOut size={15} strokeWidth={1.8} />
           </div>
 
-          <div className="flex-1">
-            <p
-              className="mb-0.5 text-sm leading-none"
-              style={{ color: T.danger }}
-            >
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-medium" style={{ color: T.danger }}>
               Sign Out
             </p>
-            <p className="text-xs" style={{ color: T.textMuted }}>
+            <p className="mt-0.5 text-xs" style={{ color: T.textMuted }}>
               End your current session
             </p>
           </div>

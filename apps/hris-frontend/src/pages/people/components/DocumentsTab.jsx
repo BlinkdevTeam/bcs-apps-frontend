@@ -1,9 +1,25 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { Upload, FileText } from "lucide-react";
 import api from "../../../api/axios";
 
 import DocumentModal from "./DocumentModal";
 
-const FONT = { fontFamily: "system-ui,sans-serif" };
+// ── THEME (monday.com dark, same as ProfilePage / Leave / OT-UT tabs) ────────
+const T = {
+  page: "#181B34",
+  surface: "#292F4C",
+  surfaceAlt: "#30324E",
+  border: "#3A3E5E",
+  hover: "#2B2E50",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  primary: "#579BFC",
+  danger: "#FB275D",
+  dangerSoft: "#FF6B7A",
+  success: "#00C875",
+  warning: "#FDAB3D",
+};
+
 const MONO = { fontFamily: "monospace" };
 
 // Categories offered when uploading. "general" is the backend default for anything uncategorized.
@@ -18,12 +34,22 @@ const CAT_LABEL = {
   general: "General",
 };
 
-const extColor = { pdf: "#f05a5a", docx: "#5a9af0", doc: "#5a9af0", xlsx: "#5af07a", xls: "#5af07a", png: "#b78cf0", jpg: "#b78cf0", jpeg: "#b78cf0" };
+// File-type tile colors (brighter tones that read on navy)
+const extColor = {
+  pdf: "#FF6B7A",
+  docx: "#579BFC",
+  doc: "#579BFC",
+  xlsx: "#4ADE80",
+  xls: "#4ADE80",
+  png: "#B78CF0",
+  jpg: "#B78CF0",
+  jpeg: "#B78CF0",
+};
 
-const STATUS_STYLE = {
-  active: { bg: "#0f1f0f", color: "#5af07a" },
-  pending: { bg: "#1f1a0f", color: "#f0c85a" },
-  archived: { bg: "#111", color: "#888" },
+const STATUS_COLORS = {
+  active: T.success,
+  pending: T.warning,
+  archived: T.textMuted,
 };
 
 function extFromName(name = "") {
@@ -59,6 +85,18 @@ function normalizeDoc(d) {
     version: "v1.0",
     url: d.url,
   };
+}
+
+function StatusPill({ status }) {
+  const c = STATUS_COLORS[status] || T.textMuted;
+  return (
+    <span
+      className="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium capitalize"
+      style={{ backgroundColor: c + "22", color: c, border: `1px solid ${c}40` }}
+    >
+      {status}
+    </span>
+  );
 }
 
 export default function DocumentsTab({ emp }) {
@@ -138,16 +176,19 @@ export default function DocumentsTab({ emp }) {
 
   if (!emp?.id) {
     return (
-      <p className="text-gray-600 text-sm" style={FONT}>
+      <p className="text-sm" style={{ color: T.textMuted }}>
         No employee selected.
       </p>
     );
   }
 
+  const columns = ["Document", "Type", "Version", "Size", "Uploaded", "By", "Status"];
+
   return (
-    <div className="space-y-5">
-      <div className="flex items-center justify-between flex-wrap gap-3">
-        <p className="text-gray-600 text-xs" style={FONT}>
+    <div className="space-y-4">
+      {/* Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs" style={{ color: T.textMuted }}>
           {docs.length} document{docs.length !== 1 ? "s" : ""}
         </p>
 
@@ -155,8 +196,13 @@ export default function DocumentsTab({ emp }) {
           <select
             value={uploadCategory}
             onChange={(e) => setUploadCategory(e.target.value)}
-            className="text-xs rounded px-2 py-1.5 outline-none"
-            style={{ ...FONT, backgroundColor: "#111", color: "#ccc", border: "1px solid #2a2a2a" }}
+            className="cursor-pointer rounded-lg px-3 py-2 text-xs outline-none transition-colors hover:bg-[#2B2E50] focus:border-[#579BFC]"
+            style={{
+              backgroundColor: T.surface,
+              color: T.text,
+              border: `1px solid ${T.border}`,
+              colorScheme: "dark",
+            }}
           >
             {UPLOAD_CATS.map((c) => (
               <option key={c} value={c}>
@@ -164,13 +210,19 @@ export default function DocumentsTab({ emp }) {
               </option>
             ))}
           </select>
+
           <button
             onClick={openFilePicker}
             disabled={uploading}
-            className="px-3 py-1.5 rounded text-xs bg-white text-black hover:opacity-80"
-            style={{ ...FONT, opacity: uploading ? 0.6 : 1 }}
+            className="inline-flex cursor-pointer items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-medium text-white transition hover:brightness-110"
+            style={{
+              backgroundColor: T.primary,
+              opacity: uploading ? 0.6 : 1,
+              cursor: uploading ? "not-allowed" : "pointer",
+            }}
           >
-            {uploading ? "Uploading…" : "⬆ Upload"}
+            <Upload size={14} strokeWidth={2} />
+            {uploading ? "Uploading…" : "Upload"}
           </button>
           <input ref={fileInputRef} type="file" className="hidden" onChange={handleFileChosen} />
         </div>
@@ -178,22 +230,30 @@ export default function DocumentsTab({ emp }) {
 
       {uploadError && (
         <p
-          className="text-xs px-3 py-2 rounded"
-          style={{ ...FONT, backgroundColor: "#1f0f0f", color: "#f05a5a", border: "1px solid #3a1a1a" }}
+          className="rounded-lg px-3 py-2 text-xs"
+          style={{
+            backgroundColor: T.danger + "1A",
+            color: T.dangerSoft,
+            border: `1px solid ${T.danger}40`,
+          }}
         >
           {uploadError}
         </p>
       )}
 
-      <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #1e1e1e" }}>
+      {/* Table */}
+      <div
+        className="overflow-x-auto rounded-xl"
+        style={{ backgroundColor: T.surface, border: `1px solid ${T.border}` }}
+      >
         <table className="w-full text-sm">
           <thead>
-            <tr style={{ backgroundColor: "#0a0a0a", borderBottom: "1px solid #1e1e1e" }}>
-              {["Document", "Type", "Version", "Size", "Uploaded", "By", "Status"].map((h) => (
+            <tr style={{ backgroundColor: T.surfaceAlt, borderBottom: `1px solid ${T.border}` }}>
+              {columns.map((h) => (
                 <th
                   key={h}
-                  className="px-4 py-3 text-left font-normal text-gray-600"
-                  style={{ ...FONT, fontSize: 11, textTransform: "uppercase", letterSpacing: "0.07em" }}
+                  className="whitespace-nowrap px-4 py-3 text-left text-[11px] font-medium uppercase tracking-wider"
+                  style={{ color: T.textMuted }}
                 >
                   {h}
                 </th>
@@ -203,100 +263,136 @@ export default function DocumentsTab({ emp }) {
           <tbody>
             {loading ? (
               Array.from({ length: 5 }).map((_, i) => (
-                <tr key={i} style={{ borderBottom: "1px solid #141414", backgroundColor: "#0d0d0d" }}>
+                <tr key={i} style={{ borderBottom: `1px solid ${T.border}` }}>
                   <td colSpan={7} className="px-4 py-3">
-                    <div className="h-4 rounded animate-pulse" style={{ backgroundColor: "#1a1a1a" }} />
+                    <div
+                      className="h-4 animate-pulse rounded"
+                      style={{ backgroundColor: T.surfaceAlt }}
+                    />
                   </td>
                 </tr>
               ))
             ) : error ? (
-              <tr style={{ backgroundColor: "#0d0d0d" }}>
+              <tr>
                 <td colSpan={7} className="px-4 py-10 text-center">
-                  <p className="text-xs mb-2" style={{ color: "#f05a5a", ...FONT }}>
+                  <p className="mb-3 text-sm" style={{ color: T.dangerSoft }}>
                     {error}
                   </p>
                   <button
                     onClick={load}
-                    className="text-xs px-2 py-1 rounded cursor-pointer"
-                    style={{ backgroundColor: "#1a1a1a", color: "#ddd", border: "1px solid #2a2a2a" }}
+                    className="cursor-pointer rounded-lg px-3 py-1.5 text-xs transition-colors hover:bg-[#2B2E50] hover:text-white"
+                    style={{
+                      backgroundColor: T.surfaceAlt,
+                      color: T.text,
+                      border: `1px solid ${T.border}`,
+                    }}
                   >
                     Retry
                   </button>
                 </td>
               </tr>
             ) : docs.length === 0 ? (
-              <tr style={{ backgroundColor: "#0d0d0d" }}>
-                <td colSpan={7} className="px-4 py-10 text-center text-xs text-gray-600" style={FONT}>
-                  No documents uploaded yet.
+              <tr>
+                <td colSpan={7} className="px-4 py-14 text-center">
+                  <div className="flex flex-col items-center gap-3">
+                    <div
+                      className="flex h-12 w-12 items-center justify-center rounded-full"
+                      style={{
+                        backgroundColor: T.surfaceAlt,
+                        border: `1px solid ${T.border}`,
+                        color: T.textMuted,
+                      }}
+                    >
+                      <FileText size={20} strokeWidth={1.8} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium" style={{ color: T.text }}>
+                        No documents yet
+                      </p>
+                      <p className="mt-1 text-xs" style={{ color: T.textMuted }}>
+                        Uploaded files for this employee will show up here.
+                      </p>
+                    </div>
+                  </div>
                 </td>
               </tr>
             ) : (
-              docs.map((doc) => (
-                <tr
-                  key={doc.id}
-                  onClick={() => setSelected(doc)}
-                  className="cursor-pointer group transition-colors"
-                  style={{ borderBottom: "1px solid #141414", backgroundColor: "#0d0d0d" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = "#141414")}
-                  onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = "#0d0d0d")}
-                >
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className="w-8 h-8 rounded flex items-center justify-center text-xs font-bold flex-shrink-0"
-                        style={{ ...MONO, backgroundColor: "#1a1a1a", color: extColor[doc.ext] || "#888" }}
-                      >
-                        {doc.ext.slice(0, 4).toUpperCase()}
-                      </div>
-                      <div>
-                        <p className="text-gray-200 text-sm group-hover:text-white transition-colors" style={FONT}>
-                          {doc.name}
-                        </p>
-                        <p
-                          className="text-gray-600 text-xs opacity-0 group-hover:opacity-100 transition-opacity"
-                          style={FONT}
+              docs.map((doc) => {
+                const tile = extColor[doc.ext] || T.textMuted;
+                return (
+                  <tr
+                    key={doc.id}
+                    onClick={() => setSelected(doc)}
+                    className="group cursor-pointer transition-colors hover:bg-[#2B2E50]"
+                    style={{ borderBottom: `1px solid ${T.border}` }}
+                  >
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <div
+                          className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg text-[10px] font-bold"
+                          style={{
+                            ...MONO,
+                            backgroundColor: tile + "22",
+                            color: tile,
+                            border: `1px solid ${tile}40`,
+                          }}
                         >
-                          Click to preview
-                        </p>
+                          {doc.ext.slice(0, 4).toUpperCase()}
+                        </div>
+                        <div className="min-w-0">
+                          <p
+                            className="truncate text-sm font-medium transition-colors group-hover:text-white"
+                            style={{ color: T.text }}
+                          >
+                            {doc.name}
+                          </p>
+                          <p
+                            className="text-xs opacity-0 transition-opacity group-hover:opacity-100"
+                            style={{ color: T.textMuted }}
+                          >
+                            Click to preview
+                          </p>
+                        </div>
                       </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className="text-xs px-2 py-0.5 rounded"
-                      style={{ ...FONT, backgroundColor: "#1a1a1a", color: "#888" }}
-                    >
-                      {CAT_LABEL[doc.type] || doc.type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-gray-600 text-xs" style={MONO}>
-                    {doc.version}
-                  </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs" style={MONO}>
-                    {doc.size}
-                  </td>
-                  <td className="px-4 py-3 text-gray-500 text-xs" style={MONO}>
-                    {doc.uploaded}
-                  </td>
-                  <td className="px-4 py-3 text-gray-400 text-xs" style={FONT}>
-                    {doc.uploader}
-                  </td>
-                  <td className="px-4 py-3">
-                    <span
-                      className="text-xs px-2 py-0.5 rounded-full"
-                      style={{ ...FONT, ...(STATUS_STYLE[doc.status] || STATUS_STYLE.active) }}
-                    >
-                      {doc.status}
-                    </span>
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td className="px-4 py-3">
+                      <span
+                        className="rounded px-2 py-0.5 text-xs"
+                        style={{
+                          backgroundColor: T.surfaceAlt,
+                          color: T.text,
+                          border: `1px solid ${T.border}`,
+                        }}
+                      >
+                        {CAT_LABEL[doc.type] || doc.type}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-xs" style={{ ...MONO, color: T.textMuted }}>
+                      {doc.version}
+                    </td>
+                    <td className="px-4 py-3 text-xs" style={{ ...MONO, color: T.text }}>
+                      {doc.size}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-3 text-xs" style={{ ...MONO, color: T.text }}>
+                      {doc.uploaded}
+                    </td>
+                    <td className="px-4 py-3 text-xs" style={{ color: T.text }}>
+                      {doc.uploader}
+                    </td>
+                    <td className="px-4 py-3">
+                      <StatusPill status={doc.status} />
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
-      {selected && <DocumentModal doc={selected} onClose={() => setSelected(null)} onDelete={handleDeleteDoc} />}
+      {selected && (
+        <DocumentModal doc={selected} onClose={() => setSelected(null)} onDelete={handleDeleteDoc} />
+      )}
     </div>
   );
 }

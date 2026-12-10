@@ -1,7 +1,29 @@
 import { useState, useEffect, useMemo } from "react";
-import { updateEmployee } from "../../../services/employeeService";
+import { updateEmployee, getEmployees } from "../../../services/employeeService";
+import { getDepartments } from "../../../services/departmentService";
 
+// Every field the form can change. Used to detect unsaved changes.
 const EDITABLE = [
+  "first_name",
+  "middle_name",
+  "last_name",
+  "dob",
+  "email",
+  "personal_email",
+  "phone",
+  "address",
+  "job_title",
+  "department_id",
+  "manager_id",
+  "employment_type",
+  "status",
+  "hire_date",
+  "end_date",
+  "schedule",
+];
+
+// Sent on every save, as before. The fields after these are sent only when changed.
+const CORE = [
   "first_name",
   "middle_name",
   "last_name",
@@ -9,8 +31,45 @@ const EDITABLE = [
   "phone",
   "address",
   "schedule",
-  "role_title",
 ];
+
+const EMPLOYMENT_TYPES = [
+  ["full_time", "Full-time"],
+  ["part_time", "Part-time"],
+  ["contract", "Contract"],
+  ["probationary", "Probationary"],
+  ["intern", "Intern"],
+];
+
+const STATUSES = [
+  ["active", "Active"],
+  ["on_leave", "On leave"],
+  ["inactive", "Inactive"],
+  ["terminated", "Terminated"],
+];
+
+// Keep a stored value selectable even if it isn't in the standard list (e.g. "Full-time")
+const withCurrent = (options, current) =>
+  current && !options.some(([v]) => v === current)
+    ? [...options, [current, current]]
+    : options;
+
+const day = (v) => (v ? String(v).slice(0, 10) : "");
+
+// Turns an employee record into the shape the form edits
+const toForm = (emp) => ({
+  ...emp,
+  dob: day(emp.dob),
+  hire_date: day(emp.hire_date),
+  end_date: day(emp.end_date),
+  department_id: emp.department_id || "",
+  manager_id: emp.manager_id || "",
+  personal_email: emp.personal_email || "",
+  job_title: emp.job_title || "",
+  employment_type: emp.employment_type || "",
+  // the profile page capitalises status ("Active", "On Leave"); the dropdown uses "active", "on_leave"
+  status: String(emp.status || "active").trim().toLowerCase().replace(/\s+/g, "_"),
+});
 
 // ── Small building blocks ─────────────────────────────────────────────────────
 function Field({ label, htmlFor, error, hint, required, children }) {
@@ -35,6 +94,14 @@ function Field({ label, htmlFor, error, hint, required, children }) {
   );
 }
 
+const inputClass = (error, extra = "") =>
+  `w-full rounded-lg bg-white text-sm text-gray-900 placeholder-gray-400 outline-none transition border py-2.5 ${extra}
+  ${
+    error
+      ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-100"
+      : "border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:ring-4 focus:ring-gray-100"
+  }`;
+
 function TextField({ id, value, onChange, error, icon, ...props }) {
   return (
     <div className="relative">
@@ -49,15 +116,31 @@ function TextField({ id, value, onChange, error, icon, ...props }) {
         onChange={onChange}
         aria-invalid={!!error}
         aria-describedby={error ? `${id}-error` : undefined}
-        className={`w-full rounded-lg bg-white text-sm text-gray-900 placeholder-gray-400 outline-none transition
-          border py-2.5 ${icon ? "pl-9" : "pl-3"} pr-3
-          ${
-            error
-              ? "border-red-300 focus:border-red-500 focus:ring-4 focus:ring-red-100"
-              : "border-gray-200 hover:border-gray-300 focus:border-gray-900 focus:ring-4 focus:ring-gray-100"
-          }`}
+        className={inputClass(error, `${icon ? "pl-9" : "pl-3"} pr-3`)}
         {...props}
       />
+    </div>
+  );
+}
+
+function SelectField({ id, value, onChange, error, children }) {
+  return (
+    <select
+      id={id}
+      value={value}
+      onChange={onChange}
+      aria-invalid={!!error}
+      className={inputClass(error, "px-3 cursor-pointer")}
+    >
+      {children}
+    </select>
+  );
+}
+
+function ReadOnly({ children }) {
+  return (
+    <div className="w-full rounded-lg bg-gray-50 border border-gray-100 text-sm text-gray-500 py-2.5 px-3">
+      {children || "—"}
     </div>
   );
 }
@@ -103,18 +186,43 @@ const Icon = {
 };
 
 // ── EDIT DRAWER ───────────────────────────────────────────────────────────────
-export default function EditDrawer({ emp, onClose, onSave }) {
-  const [form, setForm] = useState({ ...emp });
+// `departments` and `employees` are optional. When they aren't passed in, the drawer loads them itself.
+export default function EditDrawer({
+  emp,
+  onClose,
+  onSave,
+  departments: deptsProp,
+  employees: empsProp,
+}) {
+  const base = useMemo(() => toForm(emp), [emp]);
+  const [form, setForm] = useState(base);
   const [errors, setErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState("");
   const [entered, setEntered] = useState(false);
+  const [departments, setDepartments] = useState(deptsProp || []);
+  const [employees, setEmployees] = useState(empsProp || []);
 
   // slide-in on mount
   useEffect(() => {
     const id = requestAnimationFrame(() => setEntered(true));
     return () => cancelAnimationFrame(id);
   }, []);
+
+  // load the department and manager choices when the parent didn't pass them
+  useEffect(() => {
+    if (deptsProp) return;
+    getDepartments()
+      .then((r) => setDepartments(Array.isArray(r.data) ? r.data : []))
+      .catch(() => {});
+  }, [deptsProp]);
+
+  useEffect(() => {
+    if (empsProp) return;
+    getEmployees()
+      .then((r) => setEmployees(Array.isArray(r.data) ? r.data : []))
+      .catch(() => {});
+  }, [empsProp]);
 
   // close on Escape
   useEffect(() => {
@@ -124,8 +232,16 @@ export default function EditDrawer({ emp, onClose, onSave }) {
   }, [onClose, saving]);
 
   const dirty = useMemo(
-    () => EDITABLE.some((k) => (form[k] ?? "") !== (emp[k] ?? "")),
-    [form, emp],
+    () => EDITABLE.some((k) => (form[k] ?? "") !== (base[k] ?? "")),
+    [form, base],
+  );
+
+  const managers = useMemo(
+    () =>
+      employees
+        .filter((e) => e.id !== emp.id && e.is_active !== false && !e.deleted_at)
+        .sort((a, b) => `${a.first_name}`.localeCompare(`${b.first_name}`)),
+    [employees, emp.id],
   );
 
   const initials =
@@ -133,6 +249,7 @@ export default function EditDrawer({ emp, onClose, onSave }) {
     "?";
   const fullName =
     [form.first_name, form.last_name].filter(Boolean).join(" ") || "Employee";
+  const today = new Date().toLocaleDateString("en-CA");
 
   function set(k, v) {
     setForm((f) => ({ ...f, [k]: v }));
@@ -147,8 +264,15 @@ export default function EditDrawer({ emp, onClose, onSave }) {
     if (!form.email?.trim()) errs.email = "Email is required.";
     else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email))
       errs.email = "Enter a valid email address.";
+    if (form.personal_email?.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.personal_email))
+      errs.personal_email = "Enter a valid email address.";
     if (!form.phone?.trim()) errs.phone = "Phone is required.";
     if (!form.address?.trim()) errs.address = "Address is required.";
+    if (form.dob && form.dob > today) errs.dob = "Birth date can't be in the future.";
+    if (!form.hire_date) errs.hire_date = "Hire date is required.";
+    if (form.end_date && form.hire_date && form.end_date < form.hire_date)
+      errs.end_date = "End date must be on or after the hire date.";
+    if (!form.employment_type) errs.employment_type = "Choose an employment type.";
     setErrors(errs);
     return Object.keys(errs).length === 0;
   }
@@ -159,19 +283,21 @@ export default function EditDrawer({ emp, onClose, onSave }) {
     setSaving(true);
     setSaveError("");
     try {
-      const payload = {
-        first_name: form.first_name,
-        middle_name: form.middle_name || "",
-        last_name: form.last_name,
-        email: form.email,
-        phone: form.phone,
-        address: form.address,
-        schedule: form.schedule || "",
-        role_title: form.role_title,
-      };
+      const payload = {};
+      CORE.forEach((k) => {
+        payload[k] = k === "middle_name" || k === "schedule" ? form[k] || "" : form[k];
+      });
+      // everything else goes only when it changed; empty optional values become null
+      EDITABLE.filter((k) => !CORE.includes(k)).forEach((k) => {
+        if ((form[k] ?? "") !== (base[k] ?? "")) payload[k] = form[k] === "" ? null : form[k];
+      });
 
       await updateEmployee(emp.id, payload);
-      onSave({ ...form, ...payload });
+
+      const department = form.department_id
+        ? departments.find((d) => d.id === form.department_id) || emp.department
+        : null;
+      onSave({ ...form, ...payload, department });
       onClose();
     } catch (err) {
       console.error("Failed to save employee:", err);
@@ -200,7 +326,7 @@ export default function EditDrawer({ emp, onClose, onSave }) {
         role="dialog"
         aria-modal="true"
         aria-label="Edit employee"
-        className={`fixed top-0 right-0 h-full z-[201] flex flex-col bg-white w-[480px] max-w-full
+        className={`fixed top-0 right-0 h-full z-[201] flex flex-col bg-white w-[520px] max-w-full
           shadow-[-12px_0_48px_rgba(0,0,0,0.12)] transition-transform duration-300 ease-out ${
             entered ? "translate-x-0" : "translate-x-full"
           }`}
@@ -254,14 +380,26 @@ export default function EditDrawer({ emp, onClose, onSave }) {
                 />
               </Field>
             </div>
-            <Field label="Last name" htmlFor="last_name" error={errors.last_name} required>
-              <TextField
-                id="last_name"
-                value={form.last_name || ""}
-                error={errors.last_name}
-                onChange={(e) => set("last_name", e.target.value)}
-              />
-            </Field>
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Last name" htmlFor="last_name" error={errors.last_name} required>
+                <TextField
+                  id="last_name"
+                  value={form.last_name || ""}
+                  error={errors.last_name}
+                  onChange={(e) => set("last_name", e.target.value)}
+                />
+              </Field>
+              <Field label="Date of birth" htmlFor="dob" error={errors.dob}>
+                <TextField
+                  id="dob"
+                  type="date"
+                  max={today}
+                  value={form.dob}
+                  error={errors.dob}
+                  onChange={(e) => set("dob", e.target.value)}
+                />
+              </Field>
+            </div>
           </Section>
 
           <Section title="Contact">
@@ -274,6 +412,17 @@ export default function EditDrawer({ emp, onClose, onSave }) {
                 value={form.email || ""}
                 error={errors.email}
                 onChange={(e) => set("email", e.target.value)}
+              />
+            </Field>
+            <Field label="Personal email" htmlFor="personal_email" error={errors.personal_email}>
+              <TextField
+                id="personal_email"
+                type="email"
+                icon={Icon.mail}
+                placeholder="name@gmail.com"
+                value={form.personal_email}
+                error={errors.personal_email}
+                onChange={(e) => set("personal_email", e.target.value)}
               />
             </Field>
             <Field label="Phone" htmlFor="phone" error={errors.phone} required>
@@ -299,15 +448,110 @@ export default function EditDrawer({ emp, onClose, onSave }) {
             </Field>
           </Section>
 
-          <Section title="Work">
-            <Field label="Job title" htmlFor="role_title">
+          <Section title="Employment">
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Employee code" htmlFor="employee_code" hint="Set when the employee is created.">
+                <ReadOnly>{emp.employee_code}</ReadOnly>
+              </Field>
+              <Field label="System role" htmlFor="role_title" hint="Change it in Users.">
+                <ReadOnly>{emp.role_title}</ReadOnly>
+              </Field>
+            </div>
+
+            <Field label="Job title" htmlFor="job_title">
               <TextField
-                id="role_title"
+                id="job_title"
                 icon={Icon.briefcase}
-                value={form.role_title || ""}
-                onChange={(e) => set("role_title", e.target.value)}
+                placeholder="e.g. Web Developer"
+                value={form.job_title}
+                onChange={(e) => set("job_title", e.target.value)}
               />
             </Field>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Department" htmlFor="department_id">
+                <SelectField
+                  id="department_id"
+                  value={form.department_id}
+                  onChange={(e) => set("department_id", e.target.value)}
+                >
+                  <option value="">No department</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label="Reports to" htmlFor="manager_id">
+                <SelectField
+                  id="manager_id"
+                  value={form.manager_id}
+                  onChange={(e) => set("manager_id", e.target.value)}
+                >
+                  <option value="">No manager</option>
+                  {managers.map((m) => (
+                    <option key={m.id} value={m.id}>
+                      {m.first_name} {m.last_name}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Employment type" htmlFor="employment_type" error={errors.employment_type} required>
+                <SelectField
+                  id="employment_type"
+                  value={form.employment_type}
+                  error={errors.employment_type}
+                  onChange={(e) => set("employment_type", e.target.value)}
+                >
+                  <option value="">Choose…</option>
+                  {withCurrent(EMPLOYMENT_TYPES, base.employment_type).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+              <Field label="Status" htmlFor="status">
+                <SelectField
+                  id="status"
+                  value={form.status}
+                  onChange={(e) => set("status", e.target.value)}
+                >
+                  {withCurrent(STATUSES, base.status).map(([v, l]) => (
+                    <option key={v} value={v}>
+                      {l}
+                    </option>
+                  ))}
+                </SelectField>
+              </Field>
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Field label="Hire date" htmlFor="hire_date" error={errors.hire_date} required>
+                <TextField
+                  id="hire_date"
+                  type="date"
+                  value={form.hire_date}
+                  error={errors.hire_date}
+                  onChange={(e) => set("hire_date", e.target.value)}
+                />
+              </Field>
+              <Field label="End date" htmlFor="end_date" error={errors.end_date} hint="Leave empty if still employed.">
+                <TextField
+                  id="end_date"
+                  type="date"
+                  min={form.hire_date || undefined}
+                  value={form.end_date}
+                  error={errors.end_date}
+                  onChange={(e) => set("end_date", e.target.value)}
+                />
+              </Field>
+            </div>
+
             <Field
               label="Work schedule"
               htmlFor="schedule"
@@ -316,7 +560,7 @@ export default function EditDrawer({ emp, onClose, onSave }) {
               <TextField
                 id="schedule"
                 icon={Icon.clock}
-                placeholder="e.g. Mon–Fri, 9am–5pm"
+                placeholder="e.g. Weekdays"
                 value={form.schedule || ""}
                 onChange={(e) => set("schedule", e.target.value)}
               />

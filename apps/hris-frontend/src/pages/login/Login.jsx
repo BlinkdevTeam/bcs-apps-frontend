@@ -1,16 +1,48 @@
 import { useState, useEffect } from "react";
 import { useDispatch } from "react-redux";
 import { useSearchParams } from "react-router-dom";
-import { ShaderGradientCanvas, ShaderGradient } from "shadergradient";
+import { Users, Wallet, CalendarClock } from "lucide-react";
 import { logout } from "../../store/authSlice";
+
+import BCSLogo from "../../assets/logos/BCS_LOGOMARK_RED.png";
 
 import SignInView from "./components/SignInView";
 import ForgotPasswordView from "./components/ForgotPasswordView";
 import SetPasswordView from "./components/SetPasswordView";
 import LoggedInView from "./components/LoggedInView";
 
-const MIN_LOADER_MS = 1200;   // how long the loader stays visible at minimum
-const FADE_MS = 500;          // fade-out transition duration
+// ── THEME (matches the rest of the app) ──────────────────────────────────────
+const T = {
+  page: "#181B34",
+  sidebar: "#1F2240",
+  border: "#3A3E5E",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  primary: "#579BFC",
+};
+
+const FEATURES = [
+  { icon: Users, title: "People", desc: "Employee records, roles and documents in one place." },
+  { icon: CalendarClock, title: "Time & Leave", desc: "Leave, overtime and undertime requests, reviewed fast." },
+  { icon: Wallet, title: "Payroll", desc: "Run payroll with confidence and a clear audit trail." },
+];
+
+const MIN_LOADER_MS = 1200;
+const FADE_MS = 500;
+
+// Gives the existing form inputs a visible border on the white panel
+const FORM_CSS = `
+  .login-form input {
+    background-color: #f8fafc;
+    border: 1px solid #e2e8f0;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  .login-form input:focus {
+    outline: none;
+    border-color: ${T.primary};
+    box-shadow: 0 0 0 3px ${T.primary}33;
+  }
+`;
 
 export default function LoginPage() {
   const [manualView, setManualView] = useState("signin");
@@ -19,26 +51,17 @@ export default function LoginPage() {
   const token = params.get("token");
   const view = token ? "set-password-reset" : manualView;
 
-  // Loader stays mounted (for the fade transition) but becomes visually
-  // transparent + non-interactive once ready.
   const [loaderMounted, setLoaderMounted] = useState(true);
   const [loaderZooming, setLoaderZooming] = useState(false);
 
   useEffect(() => {
-    const hideTimer = setTimeout(() => {
-      setLoaderZooming(true);
-    }, MIN_LOADER_MS);
-
+    const hideTimer = setTimeout(() => setLoaderZooming(true), MIN_LOADER_MS);
     return () => clearTimeout(hideTimer);
   }, []);
 
   useEffect(() => {
     if (!loaderZooming) return;
-
-    const unmountTimer = setTimeout(() => {
-      setLoaderMounted(false);
-    }, FADE_MS);
-
+    const unmountTimer = setTimeout(() => setLoaderMounted(false), FADE_MS);
     return () => clearTimeout(unmountTimer);
   }, [loaderZooming]);
 
@@ -47,134 +70,129 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen relative flex items-center justify-center overflow-hidden">
-      {/* Shader gradient background */}
-      <ShaderGradientCanvas
-        style={{
-          position: "fixed",
-          inset: 0,
-          zIndex: 0,
-          pointerEvents: "none",
-        }}
-      >
-        <ShaderGradient
-          animate="on"
-          axesHelper="off"
-          brightness={1.2}
-          cAzimuthAngle={180}
-          cDistance={3.61}
-          cPolarAngle={90}
-          cameraZoom={1}
-          color1="#a36d78"
-          color2="#ff8c8c"
-          color3="#fcfdff"
-          destination="onCanvas"
-          embedMode="off"
-          envPreset="city"
-          format="gif"
-          fov={45}
-          frameRate={10}
-          gizmoHelper="hide"
-          grain="off"
-          lightType="3d"
-          pixelDensity={1.7}
-          positionX={-1.4}
-          positionY={0}
-          positionZ={0}
-          range="disabled"
-          rangeEnd={40}
-          rangeStart={0}
-          reflection={0.1}
-          rotationX={0}
-          rotationY={10}
-          rotationZ={50}
-          shader="defaults"
-          type="waterPlane"
-          uAmplitude={1}
-          uDensity={1.3}
-          uFrequency={5.5}
-          uSpeed={0.2}
-          uStrength={2}
-          uTime={0}
-          wireframe={false}
-        />
-      </ShaderGradientCanvas>
+    <div
+      className="relative grid min-h-screen lg:grid-cols-2"
+      style={{ fontFamily: "Figtree, Poppins, system-ui, sans-serif" }}
+    >
+      <style>{FORM_CSS}</style>
 
-      {/* Logo top-left */}
-      <div className="fixed top-6 left-6 flex items-center gap-2 z-10">
+      {/* ── LEFT: brand panel ── */}
+      <aside
+        className="relative hidden flex-col justify-between overflow-hidden p-12 lg:flex"
+        style={{ backgroundColor: T.page, color: T.text }}
+      >
         <div
-          className="w-7 h-7 rounded-lg flex items-center justify-center"
-          style={{ backgroundColor: "#0f172a" }}
-        >
-          <span className="text-white font-bold text-xs">H</span>
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0"
+          style={{
+            backgroundImage: `
+              radial-gradient(700px circle at 10% 0%, ${T.primary}33, transparent 60%),
+              radial-gradient(600px circle at 100% 100%, #E2445C26, transparent 60%),
+              radial-gradient(${T.border}66 1px, transparent 1px)
+            `,
+            backgroundSize: "auto, auto, 28px 28px",
+          }}
+        />
+
+        <div className="relative flex items-center gap-3">
+          <img src={BCSLogo} alt="BCS" className="h-9 w-9 object-contain" />
+          <span className="text-base font-semibold tracking-wide text-white">HRIS</span>
         </div>
-        <span
-          className="text-sm font-semibold"
-          style={{ fontFamily: "system-ui,sans-serif", color: "#0f172a" }}
-        >
-          HRIS
-        </span>
-      </div>
 
-      {/* Glassmorphic card — always mounted so it's ready under the loader */}
-      <div
-        className="relative z-10 w-full max-w-sm rounded-3xl p-8"
-        style={{
-          backgroundColor: "rgba(255, 255, 255, 0.4)",
-          backdropFilter: "blur(24px)",
-          WebkitBackdropFilter: "blur(24px)",
-          border: "1px solid rgba(255, 255, 255, 0.1)",
-          boxShadow: "0 8px 32px rgba(15, 23, 42, 0.25)",
-        }}
-      >
-        {view === "signin" && (
-          <SignInView
-            onLogin={handleLoginSuccess}
-            onForgotPassword={() => setManualView("forgot")}
-          />
-        )}
+        <div className="relative max-w-md">
+          <h1 className="text-4xl font-semibold leading-tight tracking-tight text-white">
+            People operations,
+            <br />
+            <span style={{ color: T.primary }}>all in one place.</span>
+          </h1>
+          <p className="mt-4 text-sm leading-relaxed" style={{ color: T.textMuted }}>
+            Manage your team, time off and payroll from a single, simple workspace.
+          </p>
 
-        {view === "forgot" && (
-          <ForgotPasswordView onBack={() => setManualView("signin")} />
-        )}
+          <ul className="mt-10 space-y-5">
+            {FEATURES.map(({ icon: Icon, title, desc }) => (
+              <li key={title} className="flex items-start gap-4">
+                <div
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl"
+                  style={{
+                    backgroundColor: T.primary + "1A",
+                    border: `1px solid ${T.primary}33`,
+                    color: T.primary,
+                  }}
+                >
+                  <Icon size={18} strokeWidth={1.8} />
+                </div>
+                <div>
+                  <p className="text-sm font-semibold text-white">{title}</p>
+                  <p className="mt-0.5 text-xs leading-relaxed" style={{ color: T.textMuted }}>
+                    {desc}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        {view === "set-password-invite" && (
-          <SetPasswordView mode="invite" onComplete={() => setManualView("signin")} />
-        )}
+        <p className="relative text-xs" style={{ color: T.textMuted }}>
+          © 2026 HRIS System · All rights reserved
+        </p>
+      </aside>
 
-        {view === "set-password-reset" && (
-          <SetPasswordView
-            token={token}
-            onComplete={() => {
-              window.history.replaceState({}, "", "/login");
-              window.location.href = "/login";
-            }}
-          />
-        )}
+      {/* ── RIGHT: form panel ── */}
+      <main className="relative flex flex-col items-center justify-center bg-white px-6 py-12">
+        {/* Mobile logo (left panel is hidden on small screens) */}
+        <div className="mb-10 flex items-center gap-2.5 lg:hidden">
+          <img src={BCSLogo} alt="BCS" className="h-8 w-8 object-contain" />
+          <span className="text-sm font-semibold tracking-wide text-slate-900">HRIS</span>
+        </div>
 
-        {view === "logged-in" && (
-          <LoggedInView
-            onLogout={() => {
-              dispatch(logout());
-              setManualView("signin");
-            }}
-          />
-        )}
-      </div>
+        <div className="login-form w-full max-w-sm">
+          {view === "signin" && (
+            <SignInView
+              onLogin={handleLoginSuccess}
+              onForgotPassword={() => setManualView("forgot")}
+            />
+          )}
 
-      <p
-        className="fixed bottom-6 text-xs z-10"
-        style={{ fontFamily: "system-ui,sans-serif", color: "rgba(15,23,42,0.55)" }}
-      >
-        © 2026 HRIS System · All rights reserved
-      </p>
+          {view === "forgot" && (
+            <ForgotPasswordView onBack={() => setManualView("signin")} />
+          )}
 
-      {/* Loading overlay — fades out to reveal the already-loaded login beneath */}
+          {view === "set-password-invite" && (
+            <SetPasswordView mode="invite" onComplete={() => setManualView("signin")} />
+          )}
+
+          {view === "set-password-reset" && (
+            <SetPasswordView
+              token={token}
+              onComplete={() => {
+                window.history.replaceState({}, "", "/login");
+                window.location.href = "/login";
+              }}
+            />
+          )}
+
+          {view === "logged-in" && (
+            <LoggedInView
+              onLogout={() => {
+                dispatch(logout());
+                setManualView("signin");
+              }}
+            />
+          )}
+        </div>
+
+        <p className="absolute bottom-6 text-xs text-slate-400 lg:hidden">
+          © 2026 HRIS System
+        </p>
+      </main>
+
+      {/* ── Loading overlay ── */}
       {loaderMounted && (
         <div
           className="fixed inset-0 z-50 flex flex-col items-center justify-center"
           style={{
-            backgroundColor: "#0f172a",
+            backgroundColor: T.page,
             opacity: loaderZooming ? 0 : 1,
             transform: loaderZooming ? "scale(1.15)" : "scale(1)",
             pointerEvents: loaderZooming ? "none" : "auto",
@@ -182,28 +200,12 @@ export default function LoginPage() {
             transformOrigin: "center center",
           }}
         >
+          <img src={BCSLogo} alt="BCS" className="mb-5 h-12 w-12 object-contain" />
           <div
-            className="w-10 h-10 rounded-lg flex items-center justify-center mb-5"
-            style={{ backgroundColor: "#fff" }}
-          >
-            <span className="text-slate-900 font-bold text-sm">H</span>
-          </div>
-
-          <div
-            className="w-6 h-6 rounded-full animate-spin"
-            style={{
-              border: "2.5px solid rgba(255,255,255,0.2)",
-              borderTopColor: "#fff",
-            }}
+            className="h-6 w-6 animate-spin rounded-full"
+            style={{ border: `2.5px solid ${T.border}`, borderTopColor: T.primary }}
           />
-
-          <p
-            className="text-xs mt-4"
-            style={{
-              fontFamily: "system-ui,sans-serif",
-              color: "rgba(255,255,255,0.6)",
-            }}
-          >
+          <p className="mt-4 text-xs" style={{ color: T.textMuted }}>
             Loading HRIS…
           </p>
         </div>

@@ -1,8 +1,38 @@
 import { useState, useEffect, useMemo, useCallback } from "react";
+import { Paperclip, CheckCircle2 } from "lucide-react";
 import api from "../../../api/axios";
 import AttachmentModal from "./AttachmentModal";
 
-const FONT = { fontFamily: "system-ui,sans-serif" };
+// ── THEME (monday.com dark, same as ProfilePage / Leave tab) ─────────────────
+const T = {
+  page: "#181B34",
+  surface: "#292F4C",
+  surfaceAlt: "#30324E",
+  border: "#3A3E5E",
+  hover: "#2B2E50",
+  text: "#D5D8DF",
+  textMuted: "#9699A6",
+  primary: "#579BFC",
+  danger: "#FB275D",
+  dangerSoft: "#FF6B7A",
+  success: "#00C875",
+  warning: "#FDAB3D",
+};
+
+// OT = blue, UT = red
+const KIND = {
+  ot: { color: T.primary, label: "Overtime", short: "OT", sign: "+" },
+  ut: { color: T.dangerSoft, label: "Undertime", short: "UT", sign: "-" },
+};
+
+const STATUS_COLORS = {
+  Pending: T.warning,
+  "For Review": "#A25DDC",
+  Approved: T.success,
+  Rejected: T.danger,
+  Cancelled: T.textMuted,
+};
+
 const MONO = { fontFamily: "monospace" };
 
 const STATUS_LABELS = {
@@ -56,8 +86,65 @@ function normalizeRecord(r, shiftHours) {
   };
 }
 
+// ── SMALL PIECES ──────────────────────────────────────────────────────────────
+function StatusPill({ status }) {
+  const c = STATUS_COLORS[status] || T.textMuted;
+  return (
+    <span
+      className="inline-block whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-medium"
+      style={{ backgroundColor: c + "22", color: c, border: `1px solid ${c}40` }}
+    >
+      {status}
+    </span>
+  );
+}
+
+function Card({ children, className = "", style }) {
+  return (
+    <div
+      className={`rounded-xl p-5 ${className}`}
+      style={{ backgroundColor: T.surface, border: `1px solid ${T.border}`, ...style }}
+    >
+      {children}
+    </div>
+  );
+}
+
+function SummaryBlock({ kind, approved, pending, pendingCount }) {
+  const k = KIND[kind];
+  const rows = [
+    { label: "Approved", value: hrs(approved), color: approved > 0 ? T.success : T.textMuted },
+    { label: "Pending", value: hrs(pending), color: pendingCount > 0 ? T.warning : T.textMuted },
+  ];
+  return (
+    <div>
+      <p
+        className="mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider"
+        style={{ color: k.color }}
+      >
+        <span className="h-2 w-2 rounded-full" style={{ backgroundColor: k.color }} />
+        {k.label}
+      </p>
+      {rows.map(({ label, value, color }, i) => (
+        <div
+          key={label}
+          className="flex items-center justify-between py-2"
+          style={{ borderBottom: i === 0 ? `1px solid ${T.border}` : "none" }}
+        >
+          <span className="text-sm" style={{ color: T.textMuted }}>
+            {label}
+          </span>
+          <span className="text-sm font-medium" style={{ ...MONO, color }}>
+            {value}
+          </span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 // ── OT / UT TAB ───────────────────────────────────────────────────────────────
-export default function OTUTTab({ emp, BADGE }) {
+export default function OTUTTab({ emp }) {
   const [records, setRecords] = useState([]);
   const [shiftHours, setShiftHours] = useState(8);
   const [loading, setLoading] = useState(true);
@@ -113,212 +200,202 @@ export default function OTUTTab({ emp, BADGE }) {
   const otRecords = useMemo(() => records.filter((r) => r.kind === "ot"), [records]);
   const utRecords = useMemo(() => records.filter((r) => r.kind === "ut"), [records]);
 
-  const approvedOTh = otRecords.filter((r) => r.status === "Approved").reduce((s, r) => s + r.diff, 0);
-  const pendingOT = otRecords.filter((r) => r.status === "Pending" || r.status === "For Review");
-  const approvedUTh = utRecords.filter((r) => r.status === "Approved").reduce((s, r) => s + r.diff, 0);
-  const pendingUT = utRecords.filter((r) => r.status === "Pending" || r.status === "For Review");
+  const isPending = (r) => r.status === "Pending" || r.status === "For Review";
+  const sumHours = (list) => list.reduce((s, r) => s + r.diff, 0);
+
+  const approvedOTh = sumHours(otRecords.filter((r) => r.status === "Approved"));
+  const pendingOT = otRecords.filter(isPending);
+  const approvedUTh = sumHours(utRecords.filter((r) => r.status === "Approved"));
+  const pendingUT = utRecords.filter(isPending);
   const allPending = [
     ...pendingOT.map((r) => ({ ...r, _src: "ot" })),
     ...pendingUT.map((r) => ({ ...r, _src: "ut" })),
   ];
 
   const activeRecords = view === "ot" ? otRecords : utRecords;
+  const activeKind = KIND[view];
 
   if (!emp?.id) {
     return (
-      <p className="text-gray-600 text-sm" style={FONT}>
+      <p className="text-sm" style={{ color: T.textMuted }}>
         No employee selected.
       </p>
     );
   }
 
+  const columns = [
+    "Date",
+    "In",
+    "Out",
+    "Expected",
+    "Actual",
+    view === "ot" ? "OT Hours" : "UT Hours",
+    "Reason",
+    "Status",
+  ];
+
   return (
     <div className="grid grid-cols-3 gap-6">
       {/* LEFT */}
       <div className="col-span-1 space-y-5">
-        {/* OT/UT summary card */}
-        <div className="rounded-lg p-5" style={{ backgroundColor: "#0d0d0d", border: "1px solid #1e1e1e" }}>
-          <h3 className="text-sm font-normal text-white mb-4">Summary</h3>
+        {/* Summary */}
+        <Card>
+          <h3 className="mb-4 text-sm font-semibold text-white">Summary</h3>
 
           {loading ? (
             <div className="space-y-3">
               {Array.from({ length: 4 }).map((_, i) => (
-                <div key={i} className="h-6 rounded animate-pulse" style={{ backgroundColor: "#1a1a1a" }} />
+                <div
+                  key={i}
+                  className="h-6 animate-pulse rounded"
+                  style={{ backgroundColor: T.surfaceAlt }}
+                />
               ))}
             </div>
           ) : (
-            <>
-              {/* OT block */}
-              <p
-                className="text-xs uppercase tracking-widest mb-2"
-                style={{ fontFamily: "system-ui,sans-serif", color: "#5a9af0" }}
-              >
-                Overtime
-              </p>
-              {[
-                { label: "Approved", value: hrs(approvedOTh), color: "#5af07a" },
-                {
-                  label: "Pending",
-                  value: hrs(pendingOT.reduce((s, r) => s + r.diff, 0)),
-                  color: pendingOT.length > 0 ? "#f0c85a" : "#555",
-                },
-              ].map(({ label, value, color }) => (
-                <div
-                  key={label}
-                  className="flex justify-between py-2"
-                  style={{ borderBottom: "1px solid #1a1a1a" }}
-                >
-                  <span className="text-gray-500 text-sm" style={{ fontFamily: "system-ui,sans-serif" }}>
-                    {label}
-                  </span>
-                  <span className="text-sm" style={{ fontFamily: "monospace", color }}>
-                    {value}
-                  </span>
-                </div>
-              ))}
-
-              {/* UT block */}
-              <p
-                className="text-xs uppercase tracking-widest mt-4 mb-2"
-                style={{ fontFamily: "system-ui,sans-serif", color: "#f05a5a" }}
-              >
-                Undertime
-              </p>
-              {[
-                { label: "Approved", value: hrs(approvedUTh), color: "#f05a5a" },
-                {
-                  label: "Pending",
-                  value: hrs(pendingUT.reduce((s, r) => s + r.diff, 0)),
-                  color: pendingUT.length > 0 ? "#f0c85a" : "#555",
-                },
-              ].map(({ label, value, color }) => (
-                <div
-                  key={label}
-                  className="flex justify-between py-2"
-                  style={{ borderBottom: "1px solid #1a1a1a" }}
-                >
-                  <span className="text-gray-500 text-sm" style={{ fontFamily: "system-ui,sans-serif" }}>
-                    {label}
-                  </span>
-                  <span className="text-sm" style={{ fontFamily: "monospace", color }}>
-                    {value}
-                  </span>
-                </div>
-              ))}
-            </>
+            <div className="space-y-5">
+              <SummaryBlock
+                kind="ot"
+                approved={approvedOTh}
+                pending={sumHours(pendingOT)}
+                pendingCount={pendingOT.length}
+              />
+              <SummaryBlock
+                kind="ut"
+                approved={approvedUTh}
+                pending={sumHours(pendingUT)}
+                pendingCount={pendingUT.length}
+              />
+            </div>
           )}
-        </div>
+        </Card>
 
-        {/* Needs Action — combined OT+UT pending */}
-        <div
-          className="rounded-lg p-5"
-          style={{
-            backgroundColor: allPending.length === 0 ? "#0d0d0d" : "#0a0f1a",
-            border: `1px solid ${allPending.length === 0 ? "#1e1e1e" : "#1e2a3a"}`,
-          }}
-        >
-          <div className="flex items-center justify-between mb-3">
-            <p className="text-xs uppercase tracking-widest text-gray-500" style={{ fontFamily: "system-ui,sans-serif" }}>
+        {/* Needs action */}
+        <Card>
+          <div className="mb-3 flex items-center justify-between">
+            <p
+              className="text-[11px] font-semibold uppercase tracking-wider"
+              style={{ color: T.textMuted }}
+            >
               Needs Action
             </p>
             {allPending.length > 0 && (
               <span
-                className="text-xs px-2 py-0.5 rounded-full font-medium"
-                style={{ fontFamily: "monospace", backgroundColor: "#0a1a2a", color: "#5a9af0" }}
+                className="rounded-full px-2 py-0.5 text-xs font-semibold"
+                style={{
+                  ...MONO,
+                  backgroundColor: T.primary + "26",
+                  color: T.primary,
+                }}
               >
                 {allPending.length}
               </span>
             )}
           </div>
+
           {loading ? (
-            <div className="h-20 rounded animate-pulse" style={{ backgroundColor: "#111" }} />
+            <div
+              className="h-20 animate-pulse rounded-lg"
+              style={{ backgroundColor: T.surfaceAlt }}
+            />
           ) : allPending.length === 0 ? (
-            <div className="flex flex-col items-center text-center py-6 gap-3">
+            <div className="flex flex-col items-center gap-3 py-4 text-center">
               <div
-                className="w-12 h-12 rounded-full flex items-center justify-center text-xl"
-                style={{ backgroundColor: "#111", border: "1px solid #2a2a2a" }}
+                className="flex h-12 w-12 items-center justify-center rounded-full"
+                style={{
+                  backgroundColor: T.success + "1F",
+                  border: `1px solid ${T.success}40`,
+                  color: T.success,
+                }}
               >
-                ✅
+                <CheckCircle2 size={22} strokeWidth={1.8} />
               </div>
               <div>
-                <p className="text-gray-300 text-sm" style={{ fontFamily: "system-ui,sans-serif" }}>
+                <p className="text-sm font-medium" style={{ color: T.text }}>
                   All caught up
                 </p>
-                <p className="text-gray-600 text-xs mt-1" style={{ fontFamily: "system-ui,sans-serif" }}>
+                <p className="mt-1 text-xs" style={{ color: T.textMuted }}>
                   No pending OT or UT requests to review.
-                </p>
-              </div>
-              <div
-                className="w-full mt-1 rounded px-3 py-2.5 text-center"
-                style={{ backgroundColor: "#111", border: "1px dashed #2a2a2a" }}
-              >
-                <p className="text-gray-600 text-xs" style={{ fontFamily: "system-ui,sans-serif" }}>
-                  New requests will appear here.
                 </p>
               </div>
             </div>
           ) : (
             <div className="space-y-2">
-              {allPending.map((r) => (
-                <button
-                  key={`${r._src}-${r.id}`}
-                  onClick={() => {
-                    setView(r._src);
-                    setModalItem(r);
-                  }}
-                  className="w-full text-left px-3 py-2.5 rounded hover:opacity-80"
-                  style={{ backgroundColor: "#111", border: "1px solid #2a2a2a" }}
-                >
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span
-                      className="text-xs px-1.5 py-0.5 rounded"
-                      style={{
-                        fontFamily: "system-ui,sans-serif",
-                        backgroundColor: r._src === "ot" ? "#0a1a2a" : "#1f0f0f",
-                        color: r._src === "ot" ? "#5a9af0" : "#f05a5a",
-                      }}
-                    >
-                      {r._src === "ot" ? "OT" : "UT"}
-                    </span>
-                    <p className="text-gray-200 text-sm" style={{ fontFamily: "system-ui,sans-serif" }}>
-                      {r.date} · {r.day}
-                    </p>
-                  </div>
-                  <p className="text-gray-500 text-xs" style={{ fontFamily: "system-ui,sans-serif" }}>
-                    {r._src === "ot" ? "+" : "-"}
-                    {r.diff.toFixed(2)}h · {r.reason}
-                  </p>
-                  <span
-                    className="text-xs px-2 py-0.5 rounded-full mt-1 inline-block"
-                    style={{ fontFamily: "system-ui,sans-serif", ...BADGE?.[r.status] }}
+              {allPending.map((r) => {
+                const k = KIND[r._src];
+                return (
+                  <button
+                    key={`${r._src}-${r.id}`}
+                    onClick={() => {
+                      setView(r._src);
+                      setModalItem(r);
+                    }}
+                    className="w-full cursor-pointer rounded-lg px-3 py-2.5 text-left transition-colors hover:bg-[#2B2E50]"
+                    style={{
+                      backgroundColor: T.surfaceAlt,
+                      border: `1px solid ${T.border}`,
+                      borderLeft: `3px solid ${k.color}`,
+                    }}
                   >
-                    {r.status}
-                  </span>
-                </button>
-              ))}
+                    <div className="mb-0.5 flex items-center gap-2">
+                      <span
+                        className="rounded px-1.5 py-0.5 text-[11px] font-semibold"
+                        style={{ backgroundColor: k.color + "22", color: k.color }}
+                      >
+                        {k.short}
+                      </span>
+                      <p className="text-sm" style={{ color: T.text }}>
+                        {r.date} · {r.day}
+                      </p>
+                    </div>
+                    <p className="text-xs" style={{ color: T.textMuted }}>
+                      {k.sign}
+                      {r.diff.toFixed(2)}h · {r.reason || "No reason given"}
+                    </p>
+                    <div className="mt-1.5">
+                      <StatusPill status={r.status} />
+                    </div>
+                  </button>
+                );
+              })}
             </div>
           )}
-        </div>
+        </Card>
 
-        {/* Requirement notes */}
-        <div className="rounded-lg p-4" style={{ backgroundColor: "#0a0a0a", border: "1px solid #1e1e1e" }}>
+        {/* Required docs */}
+        <div
+          className="rounded-lg p-4"
+          style={{
+            backgroundColor: T.primary + "14",
+            border: `1px solid ${T.primary}26`,
+            borderLeft: `3px solid ${T.primary}`,
+          }}
+        >
           <div className="space-y-3">
             <div>
-              <p className="text-xs text-gray-400 mb-1" style={{ fontFamily: "system-ui,sans-serif" }}>
-                📎 OT required docs
+              <p
+                className="mb-1 flex items-center gap-1.5 text-xs font-semibold"
+                style={{ color: "#fff" }}
+              >
+                <Paperclip size={13} strokeWidth={1.8} style={{ color: T.primary }} />
+                OT required docs
               </p>
-              <p className="text-xs text-gray-600" style={{ fontFamily: "system-ui,sans-serif" }}>
-                OT authorization form + supporting doc (client ticket, project brief, deployment schedule, or manager
-                email).
+              <p className="text-xs leading-relaxed" style={{ color: T.textMuted }}>
+                OT authorization form + supporting doc (client ticket, project brief, deployment
+                schedule, or manager email).
               </p>
             </div>
-            <div style={{ borderTop: "1px solid #1a1a1a", paddingTop: "0.75rem" }}>
-              <p className="text-xs text-gray-400 mb-1" style={{ fontFamily: "system-ui,sans-serif" }}>
-                📎 UT required docs
+            <div style={{ borderTop: `1px solid ${T.border}`, paddingTop: "0.75rem" }}>
+              <p
+                className="mb-1 flex items-center gap-1.5 text-xs font-semibold"
+                style={{ color: "#fff" }}
+              >
+                <Paperclip size={13} strokeWidth={1.8} style={{ color: T.dangerSoft }} />
+                UT required docs
               </p>
-              <p className="text-xs text-gray-600" style={{ fontFamily: "system-ui,sans-serif" }}>
-                Undertime form + reason document (appointment slip, medical cert, or incident report). Missing
-                attachments go to "For Review."
+              <p className="text-xs leading-relaxed" style={{ color: T.textMuted }}>
+                Undertime form + reason document (appointment slip, medical cert, or incident
+                report). Missing attachments go to "For Review."
               </p>
             </div>
           </div>
@@ -326,57 +403,54 @@ export default function OTUTTab({ emp, BADGE }) {
       </div>
 
       {/* RIGHT */}
-      <div className="col-span-2 space-y-5">
+      <div className="col-span-2 space-y-4">
         {/* OT / UT toggle */}
         <div className="flex items-center justify-between">
-          <div className="flex gap-2">
-            {[
-              ["ot", "Overtime"],
-              ["ut", "Undertime"],
-            ].map(([key, label]) => (
-              <button
-                key={key}
-                onClick={() => setView(key)}
-                className="px-4 py-2 rounded text-sm transition-all"
-                style={{
-                  fontFamily: "system-ui,sans-serif",
-                  backgroundColor: view === key ? (key === "ot" ? "#0a1a2a" : "#1f0a0a") : "#111",
-                  color: view === key ? (key === "ot" ? "#5a9af0" : "#f05a5a") : "#666",
-                  border: view === key ? `1px solid ${key === "ot" ? "#1e3a5a" : "#4a1a1a"}` : "1px solid #2a2a2a",
-                  fontWeight: view === key ? 600 : 400,
-                }}
-              >
-                {label}
-                {(key === "ot" ? pendingOT : pendingUT).length > 0 && (
-                  <span
-                    className="ml-2 text-xs px-1.5 py-0.5 rounded-full"
-                    style={{
-                      backgroundColor: key === "ot" ? "#1e3a5a" : "#4a1a1a",
-                      color: key === "ot" ? "#5a9af0" : "#f05a5a",
-                    }}
-                  >
-                    {(key === "ot" ? pendingOT : pendingUT).length}
-                  </span>
-                )}
-              </button>
-            ))}
+          <div
+            className="inline-flex gap-1 rounded-lg p-1"
+            style={{ backgroundColor: T.surface, border: `1px solid ${T.border}` }}
+          >
+            {["ot", "ut"].map((key) => {
+              const k = KIND[key];
+              const active = view === key;
+              const pendingCount = (key === "ot" ? pendingOT : pendingUT).length;
+              return (
+                <button
+                  key={key}
+                  onClick={() => setView(key)}
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-md px-4 py-1.5 text-sm transition-colors hover:text-white"
+                  style={{
+                    backgroundColor: active ? k.color + "26" : "transparent",
+                    color: active ? k.color : T.textMuted,
+                    fontWeight: active ? 600 : 400,
+                  }}
+                >
+                  {k.label}
+                  {pendingCount > 0 && (
+                    <span
+                      className="rounded-full px-1.5 py-0.5 text-[11px] font-semibold"
+                      style={{ backgroundColor: k.color + "33", color: k.color }}
+                    >
+                      {pendingCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
           </div>
-        </div>
 
-        <div>
-          <p className="text-xs text-gray-600 mb-4" style={{ fontFamily: "system-ui,sans-serif" }}>
+          <p className="text-xs" style={{ color: T.textMuted }}>
             Click any row to review request
           </p>
         </div>
 
         {actionError && (
           <p
-            className="text-xs px-3 py-2 rounded"
+            className="rounded-lg px-3 py-2 text-xs"
             style={{
-              fontFamily: "system-ui,sans-serif",
-              backgroundColor: "#fef2f2",
-              color: "#dc2626",
-              border: "1px solid #fecaca",
+              backgroundColor: T.danger + "1A",
+              color: T.dangerSoft,
+              border: `1px solid ${T.danger}40`,
             }}
           >
             {actionError}
@@ -384,30 +458,18 @@ export default function OTUTTab({ emp, BADGE }) {
         )}
 
         {/* Table */}
-        <div className="rounded-lg overflow-hidden" style={{ border: "1px solid #1e1e1e" }}>
+        <div
+          className="overflow-x-auto rounded-xl"
+          style={{ backgroundColor: T.surface, border: `1px solid ${T.border}` }}
+        >
           <table className="w-full text-sm">
             <thead>
-              <tr style={{ backgroundColor: "#0a0a0a", borderBottom: "1px solid #1e1e1e" }}>
-                {[
-                  "Date",
-                  "In",
-                  "Out",
-                  "Expected",
-                  "Actual",
-                  view === "ot" ? "OT Hours" : "UT Hours",
-                  "Reason",
-                  "Status",
-                ].map((h) => (
+              <tr style={{ backgroundColor: T.surfaceAlt, borderBottom: `1px solid ${T.border}` }}>
+                {columns.map((h) => (
                   <th
                     key={h}
-                    className="px-3 py-3 text-left font-normal text-gray-600"
-                    style={{
-                      fontFamily: "system-ui,sans-serif",
-                      fontSize: 10,
-                      textTransform: "uppercase",
-                      letterSpacing: "0.06em",
-                      whiteSpace: "nowrap",
-                    }}
+                    className="whitespace-nowrap px-3 py-3 text-left text-[11px] font-medium uppercase tracking-wider"
+                    style={{ color: T.textMuted }}
                   >
                     {h}
                   </th>
@@ -417,22 +479,29 @@ export default function OTUTTab({ emp, BADGE }) {
             <tbody>
               {loading ? (
                 Array.from({ length: 4 }).map((_, i) => (
-                  <tr key={i} style={{ borderBottom: "1px solid #141414" }}>
+                  <tr key={i} style={{ borderBottom: `1px solid ${T.border}` }}>
                     <td colSpan={8} className="px-3 py-3">
-                      <div className="h-4 rounded animate-pulse" style={{ backgroundColor: "#1a1a1a" }} />
+                      <div
+                        className="h-4 animate-pulse rounded"
+                        style={{ backgroundColor: T.surfaceAlt }}
+                      />
                     </td>
                   </tr>
                 ))
               ) : error ? (
                 <tr>
                   <td colSpan={8} className="px-3 py-10 text-center">
-                    <p className="text-xs mb-2" style={{ color: "#f05a5a", fontFamily: "system-ui,sans-serif" }}>
+                    <p className="mb-3 text-sm" style={{ color: T.dangerSoft }}>
                       {error}
                     </p>
                     <button
                       onClick={() => setReloadKey((k) => k + 1)}
-                      className="text-xs px-2 py-1 rounded cursor-pointer"
-                      style={{ backgroundColor: "#1a1a1a", color: "#ddd", border: "1px solid #2a2a2a" }}
+                      className="cursor-pointer rounded-lg px-3 py-1.5 text-xs transition-colors hover:bg-[#2B2E50] hover:text-white"
+                      style={{
+                        backgroundColor: T.surfaceAlt,
+                        color: T.text,
+                        border: `1px solid ${T.border}`,
+                      }}
                     >
                       Retry
                     </button>
@@ -442,71 +511,67 @@ export default function OTUTTab({ emp, BADGE }) {
                 <tr>
                   <td
                     colSpan={8}
-                    className="px-3 py-10 text-center text-xs text-gray-600"
-                    style={{ fontFamily: "system-ui,sans-serif" }}
+                    className="px-3 py-12 text-center text-sm"
+                    style={{ color: T.textMuted }}
                   >
-                    No {view === "ot" ? "overtime" : "undertime"} records for this employee yet.
+                    No {activeKind.label.toLowerCase()} records for this employee yet.
                   </td>
                 </tr>
               ) : (
                 activeRecords.map((r) => {
-                  const diffColor = view === "ot" ? "#5a9af0" : "#f05a5a";
+                  const rowAccent = isPending(r) ? STATUS_COLORS[r.status] : "transparent";
                   return (
                     <tr
                       key={r.id}
                       onClick={() => setModalItem(r)}
-                      className="cursor-pointer transition-colors"
+                      className="cursor-pointer transition-colors hover:bg-[#2B2E50]"
                       style={{
-                        borderBottom: "1px solid #141414",
-                        backgroundColor: view === "ot" ? "#0d0d10" : "#100d0d",
+                        borderBottom: `1px solid ${T.border}`,
+                        boxShadow: `inset 3px 0 0 ${rowAccent}`,
                       }}
-                      onMouseEnter={(e) =>
-                        (e.currentTarget.style.backgroundColor = view === "ot" ? "#101018" : "#180e0e")
-                      }
-                      onMouseLeave={(e) =>
-                        (e.currentTarget.style.backgroundColor = view === "ot" ? "#0d0d10" : "#100d0d")
-                      }
                     >
                       <td className="px-3 py-3">
-                        <p className="text-gray-200 text-xs whitespace-nowrap" style={{ fontFamily: "system-ui,sans-serif" }}>
+                        <p className="whitespace-nowrap text-xs font-medium" style={{ color: T.text }}>
                           {r.date}
                         </p>
-                        <p className="text-gray-600 text-xs" style={{ fontFamily: "system-ui,sans-serif" }}>
+                        <p className="text-xs" style={{ color: T.textMuted }}>
                           {r.day}
                         </p>
                       </td>
-                      <td className="px-3 py-3 text-gray-400 text-xs whitespace-nowrap" style={{ fontFamily: "monospace" }}>
+                      <td
+                        className="whitespace-nowrap px-3 py-3 text-xs"
+                        style={{ ...MONO, color: T.text }}
+                      >
                         {r.clockIn}
                       </td>
-                      <td className="px-3 py-3 text-gray-400 text-xs whitespace-nowrap" style={{ fontFamily: "monospace" }}>
+                      <td
+                        className="whitespace-nowrap px-3 py-3 text-xs"
+                        style={{ ...MONO, color: T.text }}
+                      >
                         {r.clockOut}
                       </td>
-                      <td className="px-3 py-3 text-gray-500 text-xs" style={{ fontFamily: "monospace" }}>
+                      <td className="px-3 py-3 text-xs" style={{ ...MONO, color: T.textMuted }}>
                         {hrs(r.expected)}
                       </td>
-                      <td className="px-3 py-3 text-white text-xs" style={{ fontFamily: "monospace" }}>
+                      <td className="px-3 py-3 text-xs text-white" style={MONO}>
                         {hrs(r.actual)}
                       </td>
                       <td
-                        className="px-3 py-3 text-xs font-medium"
-                        style={{ fontFamily: "monospace", color: diffColor }}
+                        className="px-3 py-3 text-xs font-semibold"
+                        style={{ ...MONO, color: activeKind.color }}
                       >
-                        {view === "ot" ? "+" : "-"}
+                        {activeKind.sign}
                         {r.diff.toFixed(2)}h
                       </td>
                       <td
-                        className="px-3 py-3 text-gray-500 text-xs truncate"
-                        style={{ fontFamily: "system-ui,sans-serif", maxWidth: "10rem" }}
+                        className="truncate px-3 py-3 text-xs"
+                        style={{ color: T.textMuted, maxWidth: "10rem" }}
+                        title={r.reason || undefined}
                       >
                         {r.reason || "—"}
                       </td>
                       <td className="px-3 py-3">
-                        <span
-                          className="text-xs px-2 py-0.5 rounded-full whitespace-nowrap"
-                          style={{ fontFamily: "system-ui,sans-serif", ...BADGE?.[r.status] }}
-                        >
-                          {r.status}
-                        </span>
+                        <StatusPill status={r.status} />
                       </td>
                     </tr>
                   );
