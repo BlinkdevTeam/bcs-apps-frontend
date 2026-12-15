@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import api from "../../services/api";
-import { ps, Drawer, StatusPill, prettyRange, prettyDateTime, workingDays, todayStr } from "./portalShared";
+import { ps, Drawer, StatusPill, AttachmentField, needsFile, checkAttachment, withAttachment, prettyRange, prettyDateTime, workingDays, todayStr } from "./portalShared";
 
 const EMPTY = { leave_type_id: "", start_date: "", end_date: "", duration: "full", half_period: "am", reason: "" };
 
@@ -18,6 +18,7 @@ export default function LeaveTab() {
   const [loadError, setLoadError] = useState("");
   const [open, setOpen]       = useState(false);
   const [form, setForm]       = useState(EMPTY);
+  const [file, setFile]       = useState(null);
   const [busy, setBusy]       = useState(false);
   const [error, setError]     = useState("");
   const [notice, setNotice]   = useState("");
@@ -38,6 +39,7 @@ export default function LeaveTab() {
   const [startTime, endTime] = duration === "half" ? policy.half[form.half_period] : policy.day;
   const days = duration === "half" ? 0.5 : workingDays(form.start_date, form.end_date);
   const chosen  = data?.types.find((t) => t.id === form.leave_type_id);
+  const fileRequired = needsFile(chosen);
   // Days available on the start date: monthly types earn per_month on the 1st of each month
   const availableAt = (() => {
     if (!chosen || !chosen.is_paid) return null;
@@ -50,6 +52,7 @@ export default function LeaveTab() {
   const openForm = () => {
     setNotice(""); setError("");
     setForm({ ...EMPTY, leave_type_id: data?.types[0]?.id || "" });
+    setFile(null);
     setOpen(true);
   };
 
@@ -58,14 +61,17 @@ export default function LeaveTab() {
     setError("");
     if (!form.leave_type_id) return setError("Choose a leave type.");
     if (!form.start_date || !form.end_date) return setError("Choose the start and end dates.");
+    if (fileRequired && !file) return setError(`${chosen?.name || "This leave type"} needs a supporting file. Attach one to continue.`);
+    const bad = checkAttachment(file);
+    if (bad) return setError(bad);
     setBusy(true);
     try {
-      await api.post("/portal/leave-requests", {
+      await api.post("/portal/leave-requests", withAttachment({
         leave_type_id: form.leave_type_id, start_date: form.start_date, end_date: form.end_date,
         half_day: duration === "half",
         start_time: startTime, end_time: endTime,
         reason: form.reason,
-      });
+      }, file));
       await load();
       setOpen(false);
       setNotice("Leave request filed. It is now pending approval.");
@@ -194,6 +200,9 @@ export default function LeaveTab() {
               placeholder="e.g. Family trip" />
           </div>
 
+          <AttachmentField file={file} onChange={setFile} required={fileRequired}
+            help={fileRequired ? `${chosen?.name} needs a supporting file (e.g. a medical certificate). PDF, JPG, PNG or DOCX · up to 10 MB` : undefined} />
+
           {error && <div style={ps.error}>{error}</div>}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <button style={{ ...ps.primaryBtn, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={submit}>{busy ? "Filing..." : "File request"}</button>
@@ -224,7 +233,7 @@ export default function LeaveTab() {
                     {r.start_time && r.end_time && <div style={{ fontSize: 11, color: "#8a8a8a" }}>{fmt12(r.start_time)} – {fmt12(r.end_time)}</div>}
                   </td>
                   <td style={ps.td}>{r.total_days}</td>
-                  <td style={{ ...ps.td, color: "#a5a5a5", maxWidth: 240 }}>{r.reason || "—"}</td>
+                  <td style={{ ...ps.td, color: "#a5a5a5", maxWidth: 240 }}>{r.reason || "—"}{r.attachment_name && <div style={{ fontSize: 11, color: "#8a8a8a", marginTop: 3 }}>📎 {r.attachment_name}</div>}</td>
                   <td style={ps.td}><StatusPill status={r.status} /></td>
                   <td style={{ ...ps.td, color: "#8a8a8a", whiteSpace: "nowrap" }}>{prettyDateTime(r.created_at)}</td>
                   <td style={ps.td}>{r.status === "pending" && <span style={ps.action} onClick={() => cancel(r)}>Cancel</span>}</td>

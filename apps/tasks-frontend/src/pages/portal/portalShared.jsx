@@ -1,5 +1,5 @@
 // Small pieces shared by the portal's Leave and Overtime tabs.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 export const dayOnly = (d) => (d ? String(d).slice(0, 10) : "");
 
@@ -97,6 +97,69 @@ export function Drawer({ open, title, subtitle, onClose, children }) {
         <div style={{ padding: 22, overflowY: "auto", flex: 1 }}>{children}</div>
       </div>
     </>
+  );
+}
+
+// ── Supporting file (medical certificate, OT approval, etc.) ──────────────────
+export const ATTACH_MAX_MB = 10;
+const ATTACH_EXTS = ["pdf", "jpg", "jpeg", "png", "docx"];
+export const ATTACH_ACCEPT = ATTACH_EXTS.map((e) => "." + e).join(",");
+
+// HRIS decides which leave types / OT need a file. The server sends the flag; until it does, nothing is required.
+export const needsFile = (x) => Boolean(x?.attachment_required ?? x?.requires_attachment ?? false);
+
+// Returns an error message, or "" when the file is fine
+export function checkAttachment(file) {
+  if (!file) return "";
+  const ext = file.name.split(".").pop().toLowerCase();
+  if (!ATTACH_EXTS.includes(ext)) return `Attach a ${ATTACH_EXTS.join(", ").toUpperCase()} file.`;
+  if (file.size > ATTACH_MAX_MB * 1024 * 1024) return `That file is too large. The limit is ${ATTACH_MAX_MB} MB.`;
+  return "";
+}
+
+// JSON when there is no file (same request as before), multipart when there is one
+export function withAttachment(payload, file) {
+  if (!file) return payload;
+  const fd = new FormData();
+  Object.entries(payload).forEach(([k, v]) => { if (v !== undefined && v !== null) fd.append(k, String(v)); });
+  fd.append("attachment", file);
+  return fd;
+}
+
+const fileSize = (b) => (b < 1024 * 1024 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1024 / 1024).toFixed(1)} MB`);
+
+export function AttachmentField({ file, onChange, required, label = "Supporting file", help }) {
+  const input = useRef(null);
+  const [problem, setProblem] = useState("");
+  const pick = (e) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";                       // lets the same file be chosen again after removing it
+    if (!f) return;
+    const bad = checkAttachment(f);
+    setProblem(bad);
+    if (!bad) onChange(f);
+  };
+  return (
+    <div style={{ marginTop: 14 }}>
+      <label style={ps.label}>
+        {label} {required
+          ? <span style={{ color: "#f87171" }}>(required)</span>
+          : <span style={{ color: "#666" }}>(optional)</span>}
+      </label>
+      <input ref={input} type="file" accept={ATTACH_ACCEPT} onChange={pick} style={{ display: "none" }} />
+      {file ? (
+        <div style={{ display: "flex", alignItems: "center", gap: 10, padding: "8px 11px", borderRadius: 6, background: "#202020", border: "0.5px solid #454545" }}>
+          <span style={{ fontSize: 13, color: "#eee", flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>📎 {file.name}</span>
+          <span style={{ fontSize: 11, color: "#8a8a8a", whiteSpace: "nowrap" }}>{fileSize(file.size)}</span>
+          <span style={ps.action} onClick={() => { setProblem(""); onChange(null); }}>Remove</span>
+        </div>
+      ) : (
+        <button type="button" style={ps.ghostBtn} onClick={() => input.current?.click()}>Choose file</button>
+      )}
+      <div style={{ fontSize: 11, color: problem ? "#f87171" : "#8a8a8a", marginTop: 5 }}>
+        {problem || help || `PDF, JPG, PNG or DOCX · up to ${ATTACH_MAX_MB} MB`}
+      </div>
+    </div>
   );
 }
 

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import api from "../../services/api";
-import { ps, Drawer, StatusPill, prettyDate, prettyDateTime, todayStr } from "./portalShared";
+import { ps, Drawer, StatusPill, AttachmentField, needsFile, checkAttachment, withAttachment, prettyDate, prettyDateTime, todayStr } from "./portalShared";
 
 const TYPES = [
   { value: "OT", label: "Overtime",  hint: "Worked beyond your regular hours" },
@@ -27,6 +27,8 @@ const fmt12 = (t) => {
 
 export default function OvertimeTab() {
   const [records, setRecords] = useState(null);
+  const [fileRequired, setFileRequired] = useState(false);   // from HRIS settings, once the server sends it
+  const [file, setFile]       = useState(null);
   const [loadError, setLoadError] = useState("");
   const [open, setOpen]       = useState(false);
   const [form, setForm]       = useState(EMPTY());
@@ -36,7 +38,7 @@ export default function OvertimeTab() {
 
   const load = useCallback(() =>
     api.get("/portal/overtime")
-      .then((r) => { setRecords(r.data.records); setLoadError(""); })
+      .then((r) => { setRecords(r.data.records); setFileRequired(needsFile(r.data)); setLoadError(""); })
       .catch((e) => setLoadError(e.response?.data?.message || "Could not load your records.")), []);
 
   useEffect(() => { load(); }, [load]);
@@ -50,9 +52,12 @@ export default function OvertimeTab() {
     if (!form.time_from) return setError("Enter the time from.");
     if (!form.time_to) return setError("Enter the time to.");
     if (!form.reason.trim()) return setError("Please give a reason.");
+    if (fileRequired && !file) return setError("A supporting file is needed to file overtime or undertime. Attach one to continue.");
+    const bad = checkAttachment(file);
+    if (bad) return setError(bad);
     setBusy(true);
     try {
-      await api.post("/portal/overtime", { type: form.type, date: form.date, time_from: form.time_from, time_to: form.time_to, reason: form.reason });
+      await api.post("/portal/overtime", withAttachment({ type: form.type, date: form.date, time_from: form.time_from, time_to: form.time_to, reason: form.reason }, file));
       await load();
       setOpen(false);
       setNotice(`${typeLabel(form.type)} request filed. It is now pending approval.`);
@@ -79,7 +84,7 @@ export default function OvertimeTab() {
           <div style={ps.heading}>Overtime & undertime</div>
           <div style={ps.hint}>File the hours you worked beyond, or short of, your regular schedule.</div>
         </div>
-        <button style={ps.primaryBtn} onClick={() => { setNotice(""); setError(""); setForm(EMPTY()); setOpen(true); }}>+ File overtime / undertime</button>
+        <button style={ps.primaryBtn} onClick={() => { setNotice(""); setError(""); setForm(EMPTY()); setFile(null); setOpen(true); }}>+ File overtime / undertime</button>
       </div>
 
       <Drawer open={open} title="File overtime / undertime" subtitle="It stays pending until approved. The total is worked out from the times." onClose={() => setOpen(false)}>
@@ -134,6 +139,9 @@ export default function OvertimeTab() {
               placeholder={form.type === "OT" ? "e.g. Release night deployment" : "e.g. Left early for a medical appointment"} />
           </div>
 
+          <AttachmentField file={file} onChange={setFile} required={fileRequired}
+            help={fileRequired ? "A supporting file is needed (e.g. an approved OT form). PDF, JPG, PNG or DOCX · up to 10 MB" : undefined} />
+
           {error && <div style={ps.error}>{error}</div>}
           <div style={{ display: "flex", gap: 10, marginTop: 16 }}>
             <button style={{ ...ps.primaryBtn, opacity: busy ? 0.6 : 1 }} disabled={busy} onClick={submit}>{busy ? "Filing..." : "File request"}</button>
@@ -161,7 +169,7 @@ export default function OvertimeTab() {
                   <td style={ps.td}>{typeLabel(r.type)}</td>
                   <td style={{ ...ps.td, whiteSpace: "nowrap" }}>{r.time_from && r.time_to ? `${fmt12(r.time_from)} – ${fmt12(r.time_to)}` : "—"}</td>
                   <td style={{ ...ps.td, fontFamily: "monospace" }}>{hhmmss(Math.round(r.hours * 60))}</td>
-                  <td style={{ ...ps.td, color: "#a5a5a5", maxWidth: 260 }}>{r.reason || "—"}</td>
+                  <td style={{ ...ps.td, color: "#a5a5a5", maxWidth: 260 }}>{r.reason || "—"}{r.attachment_name && <div style={{ fontSize: 11, color: "#8a8a8a", marginTop: 3 }}>📎 {r.attachment_name}</div>}</td>
                   <td style={ps.td}><StatusPill status={r.status} /></td>
                   <td style={{ ...ps.td, color: "#8a8a8a", whiteSpace: "nowrap" }}>{prettyDateTime(r.created_at)}</td>
                   <td style={ps.td}>{r.status === "pending" && <span style={ps.action} onClick={() => cancel(r)}>Cancel</span>}</td>
